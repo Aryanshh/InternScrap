@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models.hr_contact import HRContact, HROutreachLog, NearbyStartup
+from backend.models.job import Job
 from backend.models.profile import UserProfile
 from backend.models.resume import Resume
 from backend.routes.hr_radar import _serialize_settings, get_or_create_hr_settings
@@ -29,6 +30,7 @@ from backend.services.hr_outreach import (
 )
 from backend.services.ingestion.hr_finder import SECTOR_LABELS, normalize_domain
 from backend.services.ingestion.nearby_startups import (
+    build_company_pin_from_input,
     discover_nearby_startups,
     haversine_km,
     resolve_city_coordinates,
@@ -45,6 +47,22 @@ class NearbyDiscoverRequest(BaseModel):
     longitude: float = Field(..., ge=-180, le=180)
     radius_km: float = Field(default=30.0, ge=1.0, le=200.0)
     sector: str = "all"
+    entity_type: str = "all"  # all | startup | new_company | hiring_company
+    hiring_only: bool = False
+
+
+class AddCompanyToMapRequest(BaseModel):
+    name: str = Field(..., min_length=2)
+    address_or_city: str = ""
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+    website_url: str = ""
+    email: str = ""
+    phone: str = ""
+    linkedin_url: str = ""
+    sector: str = "ai"
+    entity_type: str = "new_company"
+    open_roles: Optional[List[str]] = None
 
 
 class NearbyEmailPreviewRequest(BaseModel):
@@ -122,6 +140,12 @@ def _upsert_nearby_startups(db: Session, items: List[Dict[str, Any]]) -> List[Ne
                 rec.website_url = item["website_url"]
             if item.get("address") and not rec.address:
                 rec.address = item["address"]
+            if item.get("entity_type"):
+                rec.entity_type = item["entity_type"]
+            if item.get("is_actively_hiring") is not None:
+                rec.is_actively_hiring = bool(item["is_actively_hiring"])
+            if item.get("founded_year") and not rec.founded_year:
+                rec.founded_year = item["founded_year"]
             if linked_hr_id:
                 rec.hr_contact_id = linked_hr_id
             rec.updated_at = now
@@ -131,6 +155,9 @@ def _upsert_nearby_startups(db: Session, items: List[Dict[str, Any]]) -> List[Ne
                 name=name,
                 domain=domain,
                 sector=(item.get("sector") or "ai"),
+                entity_type=(item.get("entity_type") or "startup"),
+                is_actively_hiring=bool(item.get("is_actively_hiring", True)),
+                founded_year=(item.get("founded_year") or ""),
                 latitude=float(item["latitude"]),
                 longitude=float(item["longitude"]),
                 address=item.get("address") or "",
@@ -226,15 +253,31 @@ async def discover_startups_near_location(
     x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
     db: Session = Depends(get_db),
 ):
-    """Finds live startups near (latitude, longitude), enriches contacts, and persists pins."""
+    """Finds live startups, new companies & hiring firms near (latitude, longitude)."""
     target_user = resolve_target_user_id(user_id, x_user_id)
     hr_cfg = get_or_create_hr_settings(db, target_user)
+
+    active_jobs = db.query(Job).filter(Job.is_active == True).limit(150).all()
+    job_dicts = [
+        {
+            "title": j.title,
+            "company": j.company,
+            "location": j.location,
+            "description": j.description,
+            "apply_urls": j.apply_urls or [],
+            "primary_source": j.primary_source,
+        }
+        for j in active_jobs
+    ]
 
     res = await discover_nearby_startups(
         lat=payload.latitude,
         lon=payload.longitude,
         radius_km=payload.radius_km,
         sector=payload.sector,
+        entity_type=payload.entity_type,
+        hiring_only=payload.hiring_only,
+        local_hiring_jobs=job_dicts,
         hunter_api_key=hr_cfg.hunter_api_key or "",
         apollo_api_key=hr_cfg.apollo_api_key or "",
     )
@@ -243,6 +286,22 @@ async def discover_startups_near_location(
     serialized = _serialize_startups(
         db, saved, target_user, ref_lat=payload.latitude, ref_lon=payload.longitude
     )
+
+    # Also include user-added pins near the center that match filters
+    existing_ids = {item["id"] for item in serialized}
+    manual_pins = db.query(NearbyStartup).filter(NearbyStartup.source == "Added to Map").all()
+    for mp in manual_pins:
+        if mp.id in existing_ids:
+            continue
+        if haversine_km(payload.latitude, payload.longitude, mp.latitude, mp.longitude) > payload.radius_km:
+            continue
+        if payload.sector != "all" and mp.sector != payload.sector:
+            continue
+        if payload.entity_type != "all" and mp.entity_type != payload.entity_type:
+            continue
+        serialized.extend(_serialize_startups(db, [mp], target_user, ref_lat=payload.latitude, ref_lon=payload.longitude))
+
+    serialized.sort(key=lambda x: (x["distance_km"] if x["distance_km"] is not None else 99999.0))
 
     active_resume = (
         db.query(Resume)
@@ -267,12 +326,65 @@ async def discover_startups_near_location(
     }
 
 
+@router.post("/companies")
+async def add_company_to_map(
+    payload: AddCompanyToMapRequest,
+    user_id: Optional[str] = Query(None),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    db: Session = Depends(get_db),
+):
+    """Adds a new company/startup onto the live map with auto-geocoding & website contact enrichment."""
+    target_user = resolve_target_user_id(user_id, x_user_id)
+    hr_cfg = get_or_create_hr_settings(db, target_user)
+
+    try:
+        pin = await build_company_pin_from_input(
+            name=payload.name,
+            address_or_city=payload.address_or_city,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            website_url=payload.website_url,
+            email=payload.email,
+            phone=payload.phone,
+            linkedin_url=payload.linkedin_url,
+            sector=payload.sector,
+            entity_type=payload.entity_type,
+            open_roles=payload.open_roles,
+            hunter_api_key=hr_cfg.hunter_api_key or "",
+            apollo_api_key=hr_cfg.apollo_api_key or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    saved = _upsert_nearby_startups(db, [pin])
+    serialized = _serialize_startups(
+        db, saved, target_user, ref_lat=pin["latitude"], ref_lon=pin["longitude"]
+    )
+    return {
+        "success": True,
+        "startup": serialized[0] if serialized else None,
+        "message": f"Added {pin['name']} to the live startup map.",
+    }
+
+
+@router.delete("/startups/{startup_id}")
+def delete_nearby_startup(startup_id: str, db: Session = Depends(get_db)):
+    rec = db.query(NearbyStartup).filter(NearbyStartup.id == startup_id).first()
+    if not rec:
+        raise HTTPException(status_code=404, detail="Startup pin not found.")
+    db.delete(rec)
+    db.commit()
+    return {"success": True, "deleted_id": startup_id}
+
+
 @router.get("/startups")
 def list_nearby_startups(
     latitude: Optional[float] = Query(None),
     longitude: Optional[float] = Query(None),
     radius_km: float = Query(50.0, ge=1.0, le=500.0),
     sector: str = Query("all"),
+    entity_type: str = Query("all"),
+    hiring_only: bool = Query(False),
     user_id: Optional[str] = Query(None),
     x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
     db: Session = Depends(get_db),
@@ -283,6 +395,13 @@ def list_nearby_startups(
     sec_clean = (sector or "all").strip().lower()
     if sec_clean != "all":
         records = [r for r in records if (r.sector or "").lower() == sec_clean]
+
+    et_clean = (entity_type or "all").strip().lower()
+    if et_clean in ("startup", "new_company", "hiring_company"):
+        records = [r for r in records if (r.entity_type or "startup") == et_clean]
+
+    if hiring_only:
+        records = [r for r in records if bool(r.is_actively_hiring)]
 
     if latitude is not None and longitude is not None:
         records = [

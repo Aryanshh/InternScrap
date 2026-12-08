@@ -261,3 +261,66 @@ def test_nearby_discover_and_one_click_email_with_resume(isolated_client):
     parsed = message_from_string(sent_messages[0][2])
     attachments = [p.get_filename() for p in parsed.walk() if p.get_content_disposition() == "attachment"]
     assert "Aryanshh_Map_Resume.pdf" in attachments
+
+
+def test_add_new_company_to_map_and_entity_filtering(isolated_client):
+    mock_pin = {
+        "name": "AeroNova Drones",
+        "domain": "aeronova.ai",
+        "sector": "drones",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2025",
+        "latitude": 12.9718,
+        "longitude": 77.6411,
+        "address": "Indiranagar, Bengaluru",
+        "city": "Bengaluru",
+        "phone": "+91 80 5555 9999",
+        "email": "jobs@aeronova.ai",
+        "linkedin_url": "https://www.linkedin.com/company/aeronova-ai",
+        "website_url": "https://aeronova.ai",
+        "hr_name": "Talent & Recruiting Team",
+        "hr_role": "HR & Careers Desk",
+        "open_roles": ["UAV Autonomy Intern"],
+        "source": "Added to Map",
+        "verification_status": "live_map",
+    }
+
+    with patch(
+        "backend.routes.nearby_map.build_company_pin_from_input",
+        new=AsyncMock(return_value=mock_pin),
+    ):
+        add_res = isolated_client.post(
+            "/api/nearby/companies",
+            headers={"X-User-Id": "Aryanshh"},
+            json={
+                "name": "AeroNova Drones",
+                "address_or_city": "Indiranagar, Bengaluru",
+                "website_url": "https://aeronova.ai",
+                "sector": "drones",
+                "entity_type": "new_company",
+            },
+        )
+    assert add_res.status_code == 200, add_res.text
+    created = add_res.json()["startup"]
+    assert created["name"] == "AeroNova Drones"
+    assert created["entity_type"] == "new_company"
+    assert created["email"] == "jobs@aeronova.ai"
+    assert created["phone"] == "+91 80 5555 9999"
+
+    # Filter by entity_type=new_company
+    list_res = isolated_client.get(
+        "/api/nearby/startups?entity_type=new_company",
+        headers={"X-User-Id": "Aryanshh"},
+    )
+    assert list_res.status_code == 200
+    assert list_res.json()["count"] == 1
+    assert list_res.json()["startups"][0]["name"] == "AeroNova Drones"
+
+    # Filter by entity_type=hiring_company excludes nothing since is_actively_hiring=True
+    hiring_res = isolated_client.get(
+        "/api/nearby/startups?hiring_only=true",
+        headers={"X-User-Id": "Aryanshh"},
+    )
+    assert hiring_res.status_code == 200
+    assert hiring_res.json()["count"] == 1

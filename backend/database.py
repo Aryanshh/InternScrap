@@ -126,6 +126,9 @@ def _migrate_table_columns(eng):
         ("users", "email", "VARCHAR(150)"),
         ("resumes", "file_data", "BYTEA" if eng.dialect.name == "postgresql" else "BLOB"),
         ("resumes", "content_type", "VARCHAR(120)"),
+        ("nearby_startups", "entity_type", "VARCHAR(64) DEFAULT 'startup'"),
+        ("nearby_startups", "is_actively_hiring", "BOOLEAN DEFAULT TRUE"),
+        ("nearby_startups", "founded_year", "VARCHAR(20) DEFAULT ''"),
     ]
     try:
         from sqlalchemy import inspect

@@ -141,6 +141,9 @@ class NearbyStartup(Base):
     name = Column(String(200), nullable=False, index=True)
     domain = Column(String(180), default="", index=True)
     sector = Column(String(64), default="ai", index=True)
+    entity_type = Column(String(64), default="startup", index=True)  # startup | new_company | hiring_company
+    is_actively_hiring = Column(Boolean, default=True, index=True)
+    founded_year = Column(String(20), default="")
     latitude = Column(Float, nullable=False, index=True)
     longitude = Column(Float, nullable=False, index=True)
     address = Column(String(300), default="")
@@ -164,6 +167,9 @@ class NearbyStartup(Base):
             "name": self.name,
             "domain": self.domain or "",
             "sector": self.sector or "ai",
+            "entity_type": self.entity_type or "startup",
+            "is_actively_hiring": bool(self.is_actively_hiring),
+            "founded_year": self.founded_year or "",
             "latitude": self.latitude,
             "longitude": self.longitude,
             "address": self.address or "",

@@ -869,12 +869,17 @@ export const getHROutreachLogs = async (): Promise<{ count: number; logs: HROutr
 // NEARBY STARTUPS MAP & LOCATION-BASED OUTREACH
 // =====================================================================
 
+export type NearbyEntityType = 'all' | 'startup' | 'new_company' | 'hiring_company';
+
 export interface NearbyStartupItem {
   id: string;
   name: string;
   domain: string;
   sector: string;
   sector_label: string;
+  entity_type?: 'startup' | 'new_company' | 'hiring_company' | string;
+  is_actively_hiring?: boolean;
+  founded_year?: string;
   latitude: number;
   longitude: number;
   address: string;
@@ -951,8 +956,32 @@ export const discoverNearbyStartups = async (payload: {
   longitude: number;
   radius_km?: number;
   sector?: string;
+  entity_type?: string;
+  hiring_only?: boolean;
 }): Promise<NearbyDiscoverResponse> => {
   const res = await api.post<NearbyDiscoverResponse>('/nearby/discover', payload);
+  return res.data;
+};
+
+export const addCompanyToMap = async (payload: {
+  name: string;
+  address_or_city?: string;
+  latitude?: number;
+  longitude?: number;
+  website_url?: string;
+  email?: string;
+  phone?: string;
+  linkedin_url?: string;
+  sector?: string;
+  entity_type?: string;
+  open_roles?: string[];
+}): Promise<{ success: boolean; startup: NearbyStartupItem; message: string }> => {
+  const res = await api.post('/nearby/companies', payload);
+  return res.data;
+};
+
+export const deleteNearbyStartup = async (startupId: string): Promise<{ success: boolean }> => {
+  const res = await api.delete(`/nearby/startups/${startupId}`);
   return res.data;
 };
 
@@ -961,6 +990,8 @@ export const getNearbyStartups = async (params?: {
   longitude?: number;
   radius_km?: number;
   sector?: string;
+  entity_type?: string;
+  hiring_only?: boolean;
 }): Promise<{
   count: number;
   startups: NearbyStartupItem[];

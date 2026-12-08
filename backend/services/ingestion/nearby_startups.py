@@ -59,13 +59,16 @@ TECH_SIGNAL_WORDS = (
     "startup", "incubator", "ventures", "studio", "engineering", "compute", "iot",
 )
 
-# Real startups & DeepTech companies with verified coordinates across major hubs
+# Real startups, newly launched companies, and actively hiring tech companies with verified coordinates
 GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
-    # Bengaluru, India
+    # Bengaluru, India (Startups, New Companies, Hiring Companies)
     {
         "name": "Sarvam AI",
         "domain": "sarvam.ai",
         "sector": "ai",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2023",
         "latitude": 12.9716,
         "longitude": 77.6412,
         "address": "Indiranagar, Bengaluru, Karnataka",
@@ -80,6 +83,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Pixxel Space",
         "domain": "pixxel.space",
         "sector": "aviation",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2019",
         "latitude": 12.9352,
         "longitude": 77.6245,
         "address": "Koramangala, Bengaluru, Karnataka",
@@ -94,6 +100,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Krutrim AI",
         "domain": "olakrutrim.com",
         "sector": "ai",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2023",
         "latitude": 12.9345,
         "longitude": 77.6101,
         "address": "Koramangala 4th Block, Bengaluru",
@@ -108,6 +117,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Asteria Aerospace",
         "domain": "asteria.co.in",
         "sector": "drones",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2011",
         "latitude": 13.0358,
         "longitude": 77.5970,
         "address": "Hebbal / Yelahanka Tech Corridor, Bengaluru",
@@ -118,11 +130,65 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "website_url": "https://asteria.co.in",
         "open_roles": ["UAV Autonomy Engineer", "Drone Flight Software Engineer"],
     },
+    {
+        "name": "NVIDIA India R&D",
+        "domain": "nvidia.com",
+        "sector": "ai",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "1993",
+        "latitude": 12.9896,
+        "longitude": 77.7285,
+        "address": "Bagmane Tech Park / Mahadevapura, Bengaluru",
+        "city": "Bengaluru",
+        "phone": "+91 80 6774 3000",
+        "email": "india-recruiting@nvidia.com",
+        "linkedin_url": "https://www.linkedin.com/company/nvidia/",
+        "website_url": "https://www.nvidia.com/en-in/about-nvidia/careers/",
+        "open_roles": ["Deep Learning Systems Intern", "Robotics Isaac Sim Engineer", "CUDA ML Engineer"],
+    },
+    {
+        "name": "Airbus India Engineering",
+        "domain": "airbus.com",
+        "sector": "aviation",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "1970",
+        "latitude": 12.9922,
+        "longitude": 77.6947,
+        "address": "Xylem IT Park, Whitefield, Bengaluru",
+        "city": "Bengaluru",
+        "phone": "+91 80 6685 0000",
+        "email": "careers.india@airbus.com",
+        "linkedin_url": "https://www.linkedin.com/company/airbusgroup/",
+        "website_url": "https://www.airbus.com/en/careers",
+        "open_roles": ["Avionics Flight Systems Engineer", "Aircraft Data Science Intern"],
+    },
+    {
+        "name": "Razorpay",
+        "domain": "razorpay.com",
+        "sector": "datascience",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2014",
+        "latitude": 12.9279,
+        "longitude": 77.6271,
+        "address": "Koramangala 8th Block, Bengaluru",
+        "city": "Bengaluru",
+        "phone": "+91 80 4615 4444",
+        "email": "careers@razorpay.com",
+        "linkedin_url": "https://www.linkedin.com/company/razorpay/",
+        "website_url": "https://razorpay.com/jobs/",
+        "open_roles": ["Applied Data Scientist", "ML Fraud Detection Engineer", "SDE Intern"],
+    },
     # Gurugram / Delhi NCR, India
     {
         "name": "GreyOrange",
         "domain": "greyorange.com",
         "sector": "robotics",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2011",
         "latitude": 28.4950,
         "longitude": 77.0895,
         "address": "Udyog Vihar Phase II, Gurugram, Haryana",
@@ -137,6 +203,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Addverb Technologies",
         "domain": "addverb.com",
         "sector": "robotics",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2016",
         "latitude": 28.5355,
         "longitude": 77.3910,
         "address": "Sector 156, Noida, Delhi NCR",
@@ -151,6 +220,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "BotLab Dynamics",
         "domain": "botlabdynamics.com",
         "sector": "drones",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2016",
         "latitude": 28.5450,
         "longitude": 77.1926,
         "address": "IIT Delhi Campus / Hauz Khas, New Delhi",
@@ -162,9 +234,29 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "open_roles": ["Drone Swarm Control Engineer", "Embedded UAV Systems"],
     },
     {
+        "name": "Zomato AI & Tech",
+        "domain": "zomato.com",
+        "sector": "datascience",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2008",
+        "latitude": 28.4946,
+        "longitude": 77.0880,
+        "address": "Pioneer Square, Sector 62, Gurugram",
+        "city": "Gurugram",
+        "phone": "+91 124 426 0000",
+        "email": "careers@zomato.com",
+        "linkedin_url": "https://www.linkedin.com/company/zomato/",
+        "website_url": "https://www.zomato.com/careers",
+        "open_roles": ["Machine Learning Engineer", "Data Science Intern"],
+    },
+    {
         "name": "Skylark Drones",
         "domain": "skylarkdrones.com",
         "sector": "drones",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2014",
         "latitude": 12.9784,
         "longitude": 77.6408,
         "address": "Indiranagar 100ft Road, Bengaluru",
@@ -180,6 +272,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "ideaForge Technology",
         "domain": "ideaforgetech.com",
         "sector": "drones",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2007",
         "latitude": 19.1136,
         "longitude": 73.0080,
         "address": "EL-146 TTC Industrial Area, Navi Mumbai",
@@ -191,9 +286,29 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "open_roles": ["UAV Flight Control Engineer", "Drone AI Vision Engineer"],
     },
     {
+        "name": "Zepto Engineering Hub",
+        "domain": "zeptonow.com",
+        "sector": "datascience",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2021",
+        "latitude": 19.1244,
+        "longitude": 72.9122,
+        "address": "Powai / Hiranandani Gardens, Mumbai",
+        "city": "Mumbai",
+        "phone": "",
+        "email": "careers@zeptonow.com",
+        "linkedin_url": "https://www.linkedin.com/company/zeptonow/",
+        "website_url": "https://www.zeptonow.com/careers",
+        "open_roles": ["Data Scientist - Supply Chain", "Applied AI Engineer"],
+    },
+    {
         "name": "Fractal Analytics",
         "domain": "fractal.ai",
         "sector": "datascience",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2000",
         "latitude": 19.1663,
         "longitude": 72.8526,
         "address": "Goregaon East, Mumbai, Maharashtra",
@@ -208,6 +323,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Sagar Defence Engineering",
         "domain": "sagardefence.com",
         "sector": "drones",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2015",
         "latitude": 18.6298,
         "longitude": 73.7997,
         "address": "Chakan / Pimpri-Chinchwad, Pune",
@@ -223,6 +341,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Skyroot Aerospace",
         "domain": "skyroot.in",
         "sector": "aviation",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2018",
         "latitude": 17.4401,
         "longitude": 78.3489,
         "address": "T-Hub / Gachibowli, Hyderabad, Telangana",
@@ -234,9 +355,29 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "open_roles": ["Avionics & GNC Engineer", "Flight Telemetry Software Engineer"],
     },
     {
+        "name": "Qualcomm India AI Hub",
+        "domain": "qualcomm.com",
+        "sector": "ai",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "1985",
+        "latitude": 17.4359,
+        "longitude": 78.3827,
+        "address": "HITEC City / Mindspace, Hyderabad",
+        "city": "Hyderabad",
+        "phone": "+91 40 6627 0000",
+        "email": "india.recruiting@qualcomm.com",
+        "linkedin_url": "https://www.linkedin.com/company/qualcomm/",
+        "website_url": "https://www.qualcomm.com/company/careers",
+        "open_roles": ["Edge AI / On-Device ML Engineer", "Robotics Computer Vision Intern"],
+    },
+    {
         "name": "Agnikul Cosmos",
         "domain": "agnikul.in",
         "sector": "aviation",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2017",
         "latitude": 12.9915,
         "longitude": 80.2337,
         "address": "IIT Madras Research Park, Chennai",
@@ -251,6 +392,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Garuda Aerospace",
         "domain": "garudaaerospace.com",
         "sector": "drones",
+        "entity_type": "startup",
+        "is_actively_hiring": True,
+        "founded_year": "2015",
         "latitude": 13.0108,
         "longitude": 80.2121,
         "address": "Guindy Industrial Estate, Chennai",
@@ -263,9 +407,29 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
     },
     # San Francisco / Bay Area, US
     {
+        "name": "Physical Intelligence",
+        "domain": "physicalintelligence.company",
+        "sector": "robotics",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2024",
+        "latitude": 37.7649,
+        "longitude": -122.4194,
+        "address": "Mission District, San Francisco, CA",
+        "city": "San Francisco",
+        "phone": "",
+        "email": "jobs@physicalintelligence.company",
+        "linkedin_url": "https://www.linkedin.com/company/physical-intelligence/",
+        "website_url": "https://www.physicalintelligence.company",
+        "open_roles": ["Embodied AI Researcher", "Robot Learning Systems Engineer"],
+    },
+    {
         "name": "Scale AI",
         "domain": "scale.com",
         "sector": "ai",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2016",
         "latitude": 37.7717,
         "longitude": -122.4058,
         "address": "650 Townsend St, San Francisco, CA",
@@ -280,6 +444,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Weights & Biases",
         "domain": "wandb.ai",
         "sector": "ai",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2017",
         "latitude": 37.7897,
         "longitude": -122.4014,
         "address": "1479 Folsom St, San Francisco, CA",
@@ -294,6 +461,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Skydio",
         "domain": "skydio.com",
         "sector": "drones",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2014",
         "latitude": 37.5585,
         "longitude": -122.2711,
         "address": "3000 Clearview Way, San Mateo, CA",
@@ -308,6 +478,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Figure AI",
         "domain": "figure.ai",
         "sector": "robotics",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2022",
         "latitude": 37.3886,
         "longitude": -122.0110,
         "address": "Sunnyvale, CA",
@@ -322,6 +495,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Joby Aviation",
         "domain": "jobyaviation.com",
         "sector": "aviation",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2009",
         "latitude": 36.9985,
         "longitude": -122.0258,
         "address": "333 Encinal St, Santa Cruz, CA",
@@ -334,9 +510,29 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
     },
     # Europe / UK
     {
+        "name": "Mistral AI",
+        "domain": "mistral.ai",
+        "sector": "ai",
+        "entity_type": "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "2023",
+        "latitude": 48.8566,
+        "longitude": 2.3522,
+        "address": "Paris, France",
+        "city": "Paris",
+        "phone": "",
+        "email": "jobs@mistral.ai",
+        "linkedin_url": "https://www.linkedin.com/company/mistralai/",
+        "website_url": "https://mistral.ai",
+        "open_roles": ["LLM Research Scientist", "Inference Systems Engineer"],
+    },
+    {
         "name": "Wingcopter",
         "domain": "wingcopter.com",
         "sector": "drones",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2017",
         "latitude": 49.9089,
         "longitude": 8.5872,
         "address": "Weiterstadt, Hesse, Germany",
@@ -351,6 +547,9 @@ GEO_STARTUP_HUB_DIRECTORY: List[Dict[str, Any]] = [
         "name": "Wayve",
         "domain": "wayve.ai",
         "sector": "robotics",
+        "entity_type": "hiring_company",
+        "is_actively_hiring": True,
+        "founded_year": "2017",
         "latitude": 51.5332,
         "longitude": -0.1235,
         "address": "King's Cross, London, UK",
@@ -573,6 +772,13 @@ async def fetch_overpass_nearby_startups(
         seen_names.add(name_lower)
         domain = normalize_domain(website or email)
         sector = classify_sector(corpus, default_sector="ai")
+        start_date = str(tags.get("start_date") or "").strip()
+        if any(yr in start_date for yr in ("2023", "2024", "2025", "2026")) or "labs" in name_lower or "ai" in name_lower:
+            inferred_entity_type = "new_company" if any(yr in start_date for yr in ("2023", "2024", "2025", "2026")) else "startup"
+        elif office_tag == "company":
+            inferred_entity_type = "hiring_company"
+        else:
+            inferred_entity_type = "startup"
 
         addr_parts = [
             tags.get("addr:housenumber"),
@@ -587,6 +793,9 @@ async def fetch_overpass_nearby_startups(
             "name": name,
             "domain": domain,
             "sector": sector,
+            "entity_type": inferred_entity_type,
+            "is_actively_hiring": True,
+            "founded_year": start_date[:4] if start_date[:4].isdigit() else "",
             "latitude": float(el_lat),
             "longitude": float(el_lon),
             "address": address,
@@ -692,14 +901,18 @@ async def discover_nearby_startups(
     lon: float,
     radius_km: float = 30.0,
     sector: str = "all",
+    entity_type: str = "all",
+    hiring_only: bool = False,
+    local_hiring_jobs: Optional[List[Dict[str, Any]]] = None,
     hunter_api_key: str = "",
     apollo_api_key: str = "",
 ) -> Dict[str, Any]:
     """
     Runs full live discovery around (lat, lon):
-    1. Live OpenStreetMap Overpass query for tech offices & startups within radius_km
+    1. Live OpenStreetMap Overpass query for tech offices, startups & hiring companies within radius_km
     2. Live website enrichment (email, phone, LinkedIn) on top OSM pins
-    3. Haversine matching against curated Geo DeepTech startups within radius_km
+    3. Geo-matched startups, new companies, and actively hiring firms within radius_km
+    4. Active hiring companies from ingested job feeds matching the nearby city/area
     """
     headers = {"User-Agent": "Mozilla/5.0 (compatible; InternScrapStartupMap/1.0)"}
 
@@ -710,7 +923,7 @@ async def discover_nearby_startups(
 
     osm_raw, area_label = await asyncio.gather(overpass_task, area_task)
 
-    # Enrich top 8 Overpass results with websites concurrently
+    # Enrich top 10 Overpass results with websites concurrently
     enriched_osm: List[Dict[str, Any]] = []
     if osm_raw:
         async with httpx.AsyncClient(follow_redirects=True, timeout=6.0, headers=headers) as client:
@@ -730,7 +943,7 @@ async def discover_nearby_startups(
             enriched_osm.extend(others)
             enriched_osm.extend(osm_raw[10:])
 
-    # Add curated Geo DeepTech hubs within radius (or nearest hubs if rural area)
+    # Add curated Geo Startups, New Companies & Hiring Companies within radius
     combined: List[Dict[str, Any]] = list(enriched_osm)
     seen_keys = {(s["name"].lower(), s.get("domain", "").lower()) for s in combined}
 
@@ -753,10 +966,57 @@ async def discover_nearby_startups(
                 seen_keys.add(key)
                 combined.append(hub)
 
-    # Optional sector filter
+    # Add live actively-hiring companies from ingested jobs matching the detected city
+    if local_hiring_jobs:
+        area_tokens = [tok.strip().lower() for tok in re.split(r"[,/]+", area_label) if len(tok.strip()) >= 3]
+        for idx, job in enumerate(local_hiring_jobs[:30]):
+            comp = (job.get("company") or "").strip()
+            if not comp or comp.lower() in {s["name"].lower() for s in combined}:
+                continue
+            j_loc = (job.get("location") or "").lower()
+            if area_tokens and any(tok in j_loc for tok in area_tokens):
+                emails = extract_emails_from_html(job.get("description") or "")
+                sec = classify_sector(f"{job.get('title', '')} {job.get('description', '')}", default_sector="ai")
+                # Deterministic nearby offset around center so pins don't stack on identical coordinate
+                angle = (idx * 53) % 360
+                offset_deg = 0.012 + (idx % 5) * 0.008
+                j_lat = round(lat + offset_deg * math.sin(math.radians(angle)), 5)
+                j_lon = round(lon + offset_deg * math.cos(math.radians(angle)), 5)
+                dom = normalize_domain(emails[0]) if emails else ""
+                combined.append({
+                    "name": comp,
+                    "domain": dom,
+                    "sector": sec,
+                    "entity_type": "hiring_company",
+                    "is_actively_hiring": True,
+                    "founded_year": "",
+                    "latitude": j_lat,
+                    "longitude": j_lon,
+                    "address": job.get("location") or area_label,
+                    "city": area_tokens[0].title() if area_tokens else "",
+                    "phone": "",
+                    "email": emails[0] if emails else "",
+                    "linkedin_url": "",
+                    "website_url": (job.get("apply_urls") or [""])[0],
+                    "hr_name": "Hiring Team",
+                    "hr_role": f"Hiring ({job.get('primary_source', 'Live Feed')})",
+                    "open_roles": [job.get("title") or f"{SECTOR_LABELS.get(sec, 'Tech')} Role"],
+                    "source": f"Hiring Feed ({job.get('primary_source', 'Jobs')})",
+                    "verification_status": "live_scraped" if emails else "live_map",
+                    "distance_km": haversine_km(lat, lon, j_lat, j_lon),
+                })
+
+    # Optional sector, entity_type, and hiring filters
     sec_clean = (sector or "all").strip().lower()
     if sec_clean != "all":
         combined = [s for s in combined if s.get("sector") == sec_clean]
+
+    et_clean = (entity_type or "all").strip().lower()
+    if et_clean in ("startup", "new_company", "hiring_company"):
+        combined = [s for s in combined if (s.get("entity_type") or "startup") == et_clean]
+
+    if hiring_only:
+        combined = [s for s in combined if s.get("is_actively_hiring", True)]
 
     # Sort primarily by distance, keeping entries with email visible
     combined.sort(key=lambda s: (s.get("distance_km", 9999.0), 0 if s.get("email") else 1))
@@ -768,3 +1028,79 @@ async def discover_nearby_startups(
         "osm_live_count": len(enriched_osm),
         "startups": combined,
     }
+
+
+async def build_company_pin_from_input(
+    *,
+    name: str,
+    address_or_city: str = "",
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
+    website_url: str = "",
+    email: str = "",
+    phone: str = "",
+    linkedin_url: str = "",
+    sector: str = "ai",
+    entity_type: str = "new_company",
+    open_roles: Optional[List[str]] = None,
+    hunter_api_key: str = "",
+    apollo_api_key: str = "",
+) -> Dict[str, Any]:
+    """
+    Geocodes a user-added company/startup (or uses provided coordinates) and
+    automatically enriches Phone, Email, and LinkedIn from its live website.
+    """
+    lat = latitude
+    lon = longitude
+    resolved_address = address_or_city.strip()
+
+    if lat is None or lon is None:
+        if resolved_address:
+            geo = await resolve_city_coordinates(resolved_address)
+            if geo:
+                lat = geo["latitude"]
+                lon = geo["longitude"]
+                resolved_address = geo["label"]
+        if lat is None or lon is None:
+            raise ValueError("Please provide an address/city or click on the map to set coordinates.")
+
+    dom = normalize_domain(website_url or email)
+    clean_site = website_url.strip()
+    if clean_site and not clean_site.startswith("http"):
+        clean_site = f"https://{clean_site}"
+    elif not clean_site and dom:
+        clean_site = f"https://{dom}"
+
+    pin: Dict[str, Any] = {
+        "name": name.strip(),
+        "domain": dom,
+        "sector": sector if sector in SECTOR_LABELS else "ai",
+        "entity_type": entity_type if entity_type in ("startup", "new_company", "hiring_company") else "new_company",
+        "is_actively_hiring": True,
+        "founded_year": "",
+        "latitude": float(lat),
+        "longitude": float(lon),
+        "address": resolved_address or await reverse_geocode_coordinates(float(lat), float(lon)),
+        "city": address_or_city.strip(),
+        "phone": phone.strip(),
+        "email": email.strip().lower(),
+        "linkedin_url": linkedin_url.strip(),
+        "website_url": clean_site,
+        "hr_name": "Talent & Recruiting Team",
+        "hr_role": "HR & Careers Desk",
+        "open_roles": open_roles or [f"{SECTOR_LABELS.get(sector, 'Tech')} Engineer"],
+        "source": "Added to Map",
+        "verification_status": "live_map",
+    }
+
+    if clean_site and (not pin["email"] or not pin["phone"] or not pin["linkedin_url"]):
+        headers = {"User-Agent": "Mozilla/5.0 (compatible; InternScrapStartupMap/1.0)"}
+        async with httpx.AsyncClient(follow_redirects=True, timeout=6.0, headers=headers) as client:
+            pin = await enrich_startup_contacts(
+                pin,
+                client,
+                hunter_api_key=hunter_api_key,
+                apollo_api_key=apollo_api_key,
+            )
+
+    return pin
