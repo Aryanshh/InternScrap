@@ -23,6 +23,7 @@ interface HomePageProps {
   activeResume: ResumeData | null;
   trackedCount: number;
   applications: ApplicationItem[];
+  emailedCount?: number;
   onNavigateToListings: () => void;
   onNavigateToTracker: () => void;
   onNavigateToProfile: () => void;
@@ -33,6 +34,7 @@ interface HomePageProps {
   onNavigateToDaily21?: () => void;
   onNavigateToThreads?: () => void;
   onNavigateToGoogleForms?: () => void;
+  onNavigateToHRRadar?: () => void;
   queuedCount?: number;
 }
 
@@ -78,6 +80,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   activeResume,
   trackedCount,
   applications,
+  emailedCount = 0,
   onNavigateToListings,
   onNavigateToTracker,
   onNavigateToProfile,
@@ -88,6 +91,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigateToDaily21,
   onNavigateToThreads,
   onNavigateToGoogleForms,
+  onNavigateToHRRadar,
   queuedCount = 0,
 }) => {
   const [openCapability, setOpenCapability] = useState<string>('threads');
@@ -105,6 +109,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     offer: applications.filter((a) => a.status === 'offer').length,
     rejected: applications.filter((a) => a.status === 'rejected').length,
   };
+
+  const appliedTotal = appCounts.applied + appCounts.interviewing + appCounts.offer;
+  const totalActiveRoles = stats?.active_jobs ?? stats?.total_jobs ?? 0;
+  const remainingCount = Math.max(0, totalActiveRoles - appliedTotal);
 
   const sourcesList = stats ? Object.keys(stats.sources || {}) : [];
   const rawFirst = (currentProfile?.full_name || activeUserId || '').trim().split(' ')[0];
@@ -194,6 +202,48 @@ export const HomePage: React.FC<HomePageProps> = ({
               </a>
             </div>
           )}
+
+          {/* Live Progress Strip: Jobs Applied, Emailed, Remaining */}
+          <div className="mt-7 grid grid-cols-3 gap-3 sm:gap-4 max-w-xl mx-auto">
+            <button
+              type="button"
+              onClick={onNavigateToTracker}
+              className="group rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-indigo-300/40 px-4 py-3.5 text-center backdrop-blur-md transition-all cursor-pointer"
+            >
+              <div className="font-serif text-2xl sm:text-3xl font-bold text-white tabular-nums">
+                {appliedTotal}
+              </div>
+              <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-indigo-200 group-hover:text-white">
+                Jobs Applied
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToHRRadar || onNavigateToTracker}
+              className="group rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-emerald-300/40 px-4 py-3.5 text-center backdrop-blur-md transition-all cursor-pointer"
+            >
+              <div className="font-serif text-2xl sm:text-3xl font-bold text-emerald-300 tabular-nums">
+                {emailedCount}
+              </div>
+              <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-emerald-200/90 group-hover:text-white">
+                Emailed
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNavigateToDaily21 || onNavigateToListings}
+              className="group rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-sky-300/40 px-4 py-3.5 text-center backdrop-blur-md transition-all cursor-pointer"
+            >
+              <div className="font-serif text-2xl sm:text-3xl font-bold text-sky-300 tabular-nums">
+                {remainingCount}
+              </div>
+              <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-sky-200/90 group-hover:text-white">
+                Remaining
+              </div>
+            </button>
+          </div>
         </div>
 
         {/* Bottom Concave Wave Bridge + Crest CTA Button */}

@@ -29,6 +29,8 @@ import {
   getProfile,
   getAuthToken,
   clearAuth,
+  getHROutreachLogs,
+  HROutreachLogItem,
 } from './api/client';
 import {
   Job,
@@ -60,6 +62,7 @@ export const App: React.FC = () => {
   const [loginProfiles, setLoginProfiles] = useState<LoginProfileSummary[]>([]);
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [trackedJobIds, setTrackedJobIds] = useState<Set<string>>(new Set());
+  const [hrOutreachLogs, setHrOutreachLogs] = useState<HROutreachLogItem[]>([]);
 
   const [jobs, setJobs] = useState<Job[]>([]);
   const [totalJobs, setTotalJobs] = useState(0);
@@ -132,12 +135,13 @@ export const App: React.FC = () => {
 
   const loadInitialData = useCallback(async () => {
     try {
-      const [statsData, catData, resumeData, appsData, profilesList] = await Promise.all([
+      const [statsData, catData, resumeData, appsData, profilesList, outreachRes] = await Promise.all([
         getStats(),
         getCategories(),
         getActiveResume(),
         getApplications(),
         getProfilesList(),
+        getHROutreachLogs().catch(() => ({ count: 0, logs: [] as HROutreachLogItem[] })),
       ]);
       setStats(statsData);
       setCategories(catData);
@@ -145,6 +149,7 @@ export const App: React.FC = () => {
       setApplications(appsData);
       setTrackedJobIds(new Set(appsData.map((a) => a.job_id)));
       setLoginProfiles(profilesList);
+      setHrOutreachLogs(outreachRes.logs || []);
       await loadProfileData(activeUserId);
     } catch (err) {
       console.error('Failed to load stats/categories/resume/applications/profiles', err);
@@ -214,8 +219,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated && activeView === 'listings') {
       loadJobs();
+    } else if (isAuthenticated && activeView === 'home') {
+      loadInitialData();
     }
-  }, [isAuthenticated, activeView, loadJobs]);
+  }, [isAuthenticated, activeView, loadJobs, loadInitialData]);
 
   const handleSync = async () => {
     try {
@@ -294,6 +301,7 @@ export const App: React.FC = () => {
             activeResume={activeResume}
             trackedCount={trackedJobIds.size}
             applications={applications}
+            emailedCount={hrOutreachLogs.filter((l) => l.status === 'sent' || l.status === 'drafted').length}
             onNavigateToListings={() => {
               setActiveView('listings');
               loadJobs();
@@ -307,6 +315,7 @@ export const App: React.FC = () => {
             onNavigateToDaily21={() => setActiveView('daily21')}
             onNavigateToThreads={() => setActiveView('threads')}
             onNavigateToGoogleForms={() => setActiveView('google_forms')}
+            onNavigateToHRRadar={() => setActiveView('hr_radar')}
             queuedCount={queuedJobs.size}
           />
         ) : activeView === 'daily21' ? (
