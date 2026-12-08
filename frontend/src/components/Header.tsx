@@ -10,12 +10,12 @@ import {
 import { LoginProfileSummary } from '../types/job';
 
 interface HeaderProps {
-  activeView: 'home' | 'daily21' | 'threads' | 'google_forms' | 'listings' | 'tracker' | 'profile';
+  activeView: 'home' | 'daily21' | 'threads' | 'hr_radar' | 'google_forms' | 'listings' | 'tracker' | 'profile';
   trackedCount: number;
   activeUserId: string;
   loginProfiles: LoginProfileSummary[];
   isSyncing: boolean;
-  onViewChange: (view: 'home' | 'daily21' | 'threads' | 'google_forms' | 'listings' | 'tracker' | 'profile') => void;
+  onViewChange: (view: 'home' | 'daily21' | 'threads' | 'hr_radar' | 'google_forms' | 'listings' | 'tracker' | 'profile') => void;
   onLogout: () => void;
   onSync: () => void;
   onOpenAutoApplier?: () => void;
@@ -61,6 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
   }> = [
     { id: 'home', label: 'Home' },
     { id: 'daily21', label: 'Daily 21', badge: 21 },
+    { id: 'hr_radar', label: 'HR Radar' },
     { id: 'google_forms', label: 'Forms' },
     { id: 'listings', label: 'Listings' },
     { id: 'tracker', label: 'Tracker', badge: trackedCount > 0 ? trackedCount : undefined },

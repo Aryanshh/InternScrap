@@ -14,6 +14,7 @@ import { AutoApplierModal } from './components/AutoApplierModal';
 import { Daily21View } from './components/Daily21View';
 import { GoogleFormsScraperView } from './components/GoogleFormsScraperView';
 import { ThreadsRadarView } from './components/ThreadsRadarView';
+import { HRRadarView } from './components/HRRadarView';
 import {
   getJobs,
   getStats,
@@ -70,7 +71,7 @@ export const App: React.FC = () => {
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Modals & Navigation
-  const [activeView, setActiveView] = useState<'home' | 'daily21' | 'threads' | 'google_forms' | 'listings' | 'tracker' | 'profile'>('home');
+  const [activeView, setActiveView] = useState<'home' | 'daily21' | 'threads' | 'hr_radar' | 'google_forms' | 'listings' | 'tracker' | 'profile'>('home');
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const [isDigestModalOpen, setIsDigestModalOpen] = useState(false);
@@ -312,6 +313,11 @@ export const App: React.FC = () => {
             activeUserId={activeUserId}
             onNavigateToTracker={() => setActiveView('tracker')}
             onOpenAutoApplierModal={(url) => handleOpenAutoApplier(url)}
+            showToast={showToast}
+          />
+        ) : activeView === 'hr_radar' ? (
+          <HRRadarView
+            onOpenResumeModal={() => setIsResumeModalOpen(true)}
             showToast={showToast}
           />
         ) : activeView === 'threads' ? (

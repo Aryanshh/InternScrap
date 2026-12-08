@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     THREADS_TELEGRAM_CHAT_ID: str = os.getenv("THREADS_TELEGRAM_CHAT_ID", "")
     THREADS_SCAN_INTERVAL_MINUTES: int = int(os.getenv("THREADS_SCAN_INTERVAL_MINUTES", "10"))
 
+    # HR Radar Discovery & Direct SMTP Outreach
+    HUNTER_API_KEY: str = os.getenv("HUNTER_API_KEY", "")
+    APOLLO_API_KEY: str = os.getenv("APOLLO_API_KEY", "")
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

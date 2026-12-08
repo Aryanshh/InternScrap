@@ -642,3 +642,226 @@ export const registerBatchGoogleForms = async (payload: {
   return res.data;
 };
 
+// =====================================================================
+// HR RADAR & 1-CLICK RESUME OUTREACH
+// =====================================================================
+
+export type HRSector = 'all' | 'ai' | 'datascience' | 'robotics' | 'drones' | 'aviation';
+
+export interface HRContactOutreachStatus {
+  status: 'sent' | 'drafted' | 'failed';
+  delivery_method: string;
+  sent_at: string | null;
+  resume_filename: string;
+}
+
+export interface HRContactItem {
+  id: string;
+  company: string;
+  domain: string;
+  hr_name: string;
+  hr_role: string;
+  email: string;
+  sector: Exclude<HRSector, 'all'>;
+  sector_label: string;
+  company_type: string;
+  location: string;
+  open_roles: string[];
+  careers_url: string;
+  source: string;
+  verification_status: string;
+  confidence_score: number;
+  notes: string;
+  last_verified_at: string | null;
+  outreach?: HRContactOutreachStatus | null;
+}
+
+export interface HRSettingsData {
+  user_id: string;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_user: string;
+  smtp_configured: boolean;
+  smtp_password_preview: string;
+  sender_name: string;
+  hunter_configured: boolean;
+  hunter_key_preview: string;
+  apollo_configured: boolean;
+  apollo_key_preview: string;
+  default_resume_source: 'auto' | 'uploaded' | 'iim_pdf' | 'iim_docx';
+  default_iim_theme: 'classic' | 'executive' | 'tech';
+  email_subject_template: string;
+  email_body_template: string;
+  preview_before_send: boolean;
+}
+
+export interface HRContactsResponse {
+  count: number;
+  sector_counts: Record<string, number>;
+  contacts: HRContactItem[];
+  settings: HRSettingsData;
+  active_resume: {
+    id: string | null;
+    filename: string | null;
+    has_binary: boolean;
+  };
+}
+
+export interface HROutreachLogItem {
+  id: string;
+  user_id: string;
+  hr_contact_id: string | null;
+  recipient_email: string;
+  company: string;
+  sector: string;
+  subject: string;
+  body: string;
+  resume_filename: string;
+  resume_source: string;
+  delivery_method: string;
+  status: string;
+  error_detail: string;
+  sent_at: string | null;
+}
+
+export interface HREmailPreviewResponse {
+  contact: HRContactItem;
+  subject: string;
+  body: string;
+  resume_filename: string;
+  resume_size_kb: number;
+  resolved_resume_source: string;
+  smtp_configured: boolean;
+  gmail_draft_url: string;
+  mailto_url: string;
+}
+
+export interface HRSendEmailResponse {
+  success: boolean;
+  delivery_method: 'smtp' | 'gmail_draft';
+  status: 'sent' | 'drafted' | 'failed';
+  message: string;
+  error?: string | null;
+  gmail_draft_url?: string | null;
+  mailto_url?: string | null;
+  resume_filename: string;
+  resolved_resume_source: string;
+  log: HROutreachLogItem;
+}
+
+export const getHRContacts = async (params?: {
+  sector?: HRSector;
+  search?: string;
+}): Promise<HRContactsResponse> => {
+  const res = await api.get<HRContactsResponse>('/hr/contacts', { params });
+  return res.data;
+};
+
+export const discoverLiveHRContacts = async (payload?: {
+  sectors?: string[];
+  live_crawl_limit?: number;
+}): Promise<{
+  success: boolean;
+  newly_added: number;
+  updated: number;
+  total_discovered: number;
+  scan_stats: Record<string, number>;
+}> => {
+  const res = await api.post('/hr/discover', payload || {});
+  return res.data;
+};
+
+export const lookupCompanyDomainHR = async (payload: {
+  domain: string;
+  company_name?: string;
+  sector?: string;
+}): Promise<{
+  success: boolean;
+  company: string;
+  domain: string;
+  sector: string;
+  mx_valid: boolean;
+  found_count: number;
+  newly_added: number;
+  message: string;
+}> => {
+  const res = await api.post('/hr/lookup-domain', payload);
+  return res.data;
+};
+
+export const addManualHRContact = async (payload: {
+  company: string;
+  email: string;
+  hr_name?: string;
+  hr_role?: string;
+  sector: string;
+  location?: string;
+  open_roles?: string[];
+}): Promise<{ success: boolean; contact: HRContactItem }> => {
+  const res = await api.post('/hr/contacts', payload);
+  return res.data;
+};
+
+export const deleteHRContact = async (contactId: string): Promise<{ success: boolean }> => {
+  const res = await api.delete(`/hr/contacts/${contactId}`);
+  return res.data;
+};
+
+export const updateHRSettings = async (payload: Partial<{
+  smtp_host: string;
+  smtp_port: number;
+  smtp_user: string;
+  smtp_password: string;
+  clear_smtp_password: boolean;
+  sender_name: string;
+  hunter_api_key: string;
+  clear_hunter_api_key: boolean;
+  apollo_api_key: string;
+  clear_apollo_api_key: boolean;
+  default_resume_source: 'auto' | 'uploaded' | 'iim_pdf' | 'iim_docx';
+  default_iim_theme: 'classic' | 'executive' | 'tech';
+  email_subject_template: string;
+  email_body_template: string;
+  preview_before_send: boolean;
+}>): Promise<{ success: boolean; settings: HRSettingsData }> => {
+  const res = await api.put('/hr/settings', payload);
+  return res.data;
+};
+
+export const testHRSMTP = async (payload?: {
+  smtp_host?: string;
+  smtp_port?: number;
+  smtp_user?: string;
+  smtp_password?: string;
+}): Promise<{ success: boolean; message?: string; error?: string }> => {
+  const res = await api.post('/hr/test-smtp', payload || {});
+  return res.data;
+};
+
+export const previewHREmail = async (payload: {
+  contact_id: string;
+  role_override?: string;
+  resume_source?: string;
+  iim_theme?: string;
+}): Promise<HREmailPreviewResponse> => {
+  const res = await api.post<HREmailPreviewResponse>('/hr/preview-email', payload);
+  return res.data;
+};
+
+export const sendEmailToHR = async (payload: {
+  contact_id: string;
+  role_override?: string;
+  custom_subject?: string;
+  custom_body?: string;
+  resume_source?: string;
+  iim_theme?: string;
+}): Promise<HRSendEmailResponse> => {
+  const res = await api.post<HRSendEmailResponse>('/hr/send-email', payload);
+  return res.data;
+};
+
+export const getHROutreachLogs = async (): Promise<{ count: number; logs: HROutreachLogItem[] }> => {
+  const res = await api.get<{ count: number; logs: HROutreachLogItem[] }>('/hr/outreach-logs');
+  return res.data;
+};
+

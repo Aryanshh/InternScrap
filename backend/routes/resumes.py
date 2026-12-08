@@ -1,6 +1,8 @@
 import logging
+import mimetypes
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -37,10 +39,13 @@ async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_
     # Clear cached matches for fresh evaluation
     db.query(Match).delete()
 
+    inferred_type = file.content_type or mimetypes.guess_type(file.filename)[0] or "application/octet-stream"
     new_resume = Resume(
         filename=file.filename,
         raw_text=parsed_result["raw_text"],
         parsed_json=parsed_result["parsed_json"],
+        file_data=contents,
+        content_type=inferred_type,
         is_active=True
     )
     db.add(new_resume)
@@ -48,6 +53,32 @@ async def upload_resume(file: UploadFile = File(...), db: Session = Depends(get_
     db.refresh(new_resume)
 
     return new_resume.to_dict()
+
+
+@router.get("/resumes/active/download")
+def download_active_resume(db: Session = Depends(get_db)):
+    resume = db.query(Resume).filter(Resume.is_active == True).order_by(Resume.created_at.desc()).first()
+    if not resume or not resume.file_data:
+        raise HTTPException(status_code=404, detail="No binary file stored for active resume.")
+    media = resume.content_type or mimetypes.guess_type(resume.filename)[0] or "application/octet-stream"
+    return Response(
+        content=resume.file_data,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{resume.filename}"'},
+    )
+
+
+@router.get("/resumes/{resume_id}/download")
+def download_resume_by_id(resume_id: str, db: Session = Depends(get_db)):
+    resume = db.query(Resume).filter(Resume.id == resume_id).first()
+    if not resume or not resume.file_data:
+        raise HTTPException(status_code=404, detail="Resume file not found.")
+    media = resume.content_type or mimetypes.guess_type(resume.filename)[0] or "application/octet-stream"
+    return Response(
+        content=resume.file_data,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{resume.filename}"'},
+    )
 
 @router.get("/resumes/active")
 def get_active_resume(db: Session = Depends(get_db)):
