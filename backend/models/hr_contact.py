@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Integer, Boolean, DateTime, JSON
+from sqlalchemy import Column, String, Text, Integer, Float, Boolean, DateTime, JSON
 from backend.database import Base
 
 
@@ -131,3 +131,53 @@ class HRSettings(Base):
     )
     preview_before_send = Column(Boolean, default=False)
     updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
+
+
+class NearbyStartup(Base):
+    """Geo-located startup / tech company discovered near the candidate with contact details."""
+    __tablename__ = "nearby_startups"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    name = Column(String(200), nullable=False, index=True)
+    domain = Column(String(180), default="", index=True)
+    sector = Column(String(64), default="ai", index=True)
+    latitude = Column(Float, nullable=False, index=True)
+    longitude = Column(Float, nullable=False, index=True)
+    address = Column(String(300), default="")
+    city = Column(String(150), default="")
+    phone = Column(String(80), default="")
+    email = Column(String(255), default="", index=True)
+    linkedin_url = Column(String(400), default="")
+    website_url = Column(String(400), default="")
+    hr_name = Column(String(180), default="Talent & Recruiting Team")
+    hr_role = Column(String(180), default="HR & Recruiting")
+    open_roles = Column(JSON, default=list)
+    source = Column(String(80), default="OpenStreetMap Live")
+    verification_status = Column(String(64), default="live_map")
+    hr_contact_id = Column(String(64), nullable=True)
+    created_at = Column(DateTime, default=get_utc_now)
+    updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "domain": self.domain or "",
+            "sector": self.sector or "ai",
+            "latitude": self.latitude,
+            "longitude": self.longitude,
+            "address": self.address or "",
+            "city": self.city or "",
+            "phone": self.phone or "",
+            "email": self.email or "",
+            "linkedin_url": self.linkedin_url or "",
+            "website_url": self.website_url or "",
+            "hr_name": self.hr_name or "Talent & Recruiting Team",
+            "hr_role": self.hr_role or "HR & Recruiting",
+            "open_roles": self.open_roles or [],
+            "source": self.source or "OpenStreetMap Live",
+            "verification_status": self.verification_status or "live_map",
+            "hr_contact_id": self.hr_contact_id,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }

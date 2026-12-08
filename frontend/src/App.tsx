@@ -15,6 +15,7 @@ import { Daily21View } from './components/Daily21View';
 import { GoogleFormsScraperView } from './components/GoogleFormsScraperView';
 import { ThreadsRadarView } from './components/ThreadsRadarView';
 import { HRRadarView } from './components/HRRadarView';
+import { StartupMapView } from './components/StartupMapView';
 import {
   getJobs,
   getStats,
@@ -71,7 +72,7 @@ export const App: React.FC = () => {
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Modals & Navigation
-  const [activeView, setActiveView] = useState<'home' | 'daily21' | 'threads' | 'hr_radar' | 'google_forms' | 'listings' | 'tracker' | 'profile'>('home');
+  const [activeView, setActiveView] = useState<'home' | 'daily21' | 'threads' | 'hr_radar' | 'startup_map' | 'google_forms' | 'listings' | 'tracker' | 'profile'>('home');
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const [isDigestModalOpen, setIsDigestModalOpen] = useState(false);
@@ -318,6 +319,12 @@ export const App: React.FC = () => {
         ) : activeView === 'hr_radar' ? (
           <HRRadarView
             onOpenResumeModal={() => setIsResumeModalOpen(true)}
+            showToast={showToast}
+          />
+        ) : activeView === 'startup_map' ? (
+          <StartupMapView
+            onOpenResumeModal={() => setIsResumeModalOpen(true)}
+            onNavigateToHRRadar={() => setActiveView('hr_radar')}
             showToast={showToast}
           />
         ) : activeView === 'threads' ? (

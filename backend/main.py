@@ -15,6 +15,7 @@ from backend.routes.daily_apply import router as daily_apply_router
 from backend.routes.google_forms import router as google_forms_router
 from backend.routes.threads_radar import router as threads_radar_router
 from backend.routes.hr_radar import router as hr_radar_router
+from backend.routes.nearby_map import router as nearby_map_router
 from backend.routes.auth import router as auth_router, seed_default_users
 from backend.services.scheduler import start_scheduler, shutdown_scheduler
 import backend.models # Ensure models are loaded
@@ -89,6 +90,7 @@ app.include_router(daily_apply_router)
 app.include_router(google_forms_router)
 app.include_router(threads_radar_router)
 app.include_router(hr_radar_router)
+app.include_router(nearby_map_router)
 app.include_router(auth_router, prefix="/api/auth", tags=["auth"])
 
 @app.get("/")

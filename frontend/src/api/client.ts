@@ -865,3 +865,141 @@ export const getHROutreachLogs = async (): Promise<{ count: number; logs: HROutr
   return res.data;
 };
 
+// =====================================================================
+// NEARBY STARTUPS MAP & LOCATION-BASED OUTREACH
+// =====================================================================
+
+export interface NearbyStartupItem {
+  id: string;
+  name: string;
+  domain: string;
+  sector: string;
+  sector_label: string;
+  latitude: number;
+  longitude: number;
+  address: string;
+  city: string;
+  phone: string;
+  email: string;
+  linkedin_url: string;
+  website_url: string;
+  hr_name: string;
+  hr_role: string;
+  open_roles: string[];
+  source: string;
+  verification_status: string;
+  hr_contact_id?: string | null;
+  distance_km?: number | null;
+  outreach?: HRContactOutreachStatus | null;
+}
+
+export interface NearbyDiscoverResponse {
+  success: boolean;
+  center: {
+    latitude: number;
+    longitude: number;
+    label: string;
+  };
+  radius_km: number;
+  count: number;
+  osm_live_count: number;
+  startups: NearbyStartupItem[];
+  settings: HRSettingsData;
+  active_resume: {
+    id: string | null;
+    filename: string | null;
+    has_binary: boolean;
+  };
+}
+
+export interface NearbyEmailPreviewResponse {
+  startup: NearbyStartupItem;
+  recipient_email: string;
+  subject: string;
+  body: string;
+  resume_filename: string;
+  resume_size_kb: number;
+  resolved_resume_source: string;
+  smtp_configured: boolean;
+  gmail_draft_url: string;
+  mailto_url: string;
+}
+
+export const detectUserLocation = async (): Promise<{
+  success: boolean;
+  latitude: number;
+  longitude: number;
+  label: string;
+  source: string;
+}> => {
+  const res = await api.get('/nearby/detect-location');
+  return res.data;
+};
+
+export const geocodeLocationQuery = async (q: string): Promise<{
+  success: boolean;
+  latitude: number;
+  longitude: number;
+  label: string;
+}> => {
+  const res = await api.get('/nearby/geocode', { params: { q } });
+  return res.data;
+};
+
+export const discoverNearbyStartups = async (payload: {
+  latitude: number;
+  longitude: number;
+  radius_km?: number;
+  sector?: string;
+}): Promise<NearbyDiscoverResponse> => {
+  const res = await api.post<NearbyDiscoverResponse>('/nearby/discover', payload);
+  return res.data;
+};
+
+export const getNearbyStartups = async (params?: {
+  latitude?: number;
+  longitude?: number;
+  radius_km?: number;
+  sector?: string;
+}): Promise<{
+  count: number;
+  startups: NearbyStartupItem[];
+  settings: HRSettingsData;
+  active_resume: {
+    id: string | null;
+    filename: string | null;
+    has_binary: boolean;
+  };
+}> => {
+  const res = await api.get('/nearby/startups', { params });
+  return res.data;
+};
+
+export const previewNearbyStartupEmail = async (
+  startupId: string,
+  payload?: {
+    recipient_email?: string;
+    role_override?: string;
+    resume_source?: string;
+    iim_theme?: string;
+  }
+): Promise<NearbyEmailPreviewResponse> => {
+  const res = await api.post<NearbyEmailPreviewResponse>(`/nearby/startups/${startupId}/preview-email`, payload || {});
+  return res.data;
+};
+
+export const sendEmailToNearbyStartup = async (
+  startupId: string,
+  payload?: {
+    recipient_email?: string;
+    role_override?: string;
+    custom_subject?: string;
+    custom_body?: string;
+    resume_source?: string;
+    iim_theme?: string;
+  }
+): Promise<HRSendEmailResponse> => {
+  const res = await api.post<HRSendEmailResponse>(`/nearby/startups/${startupId}/send-email`, payload || {});
+  return res.data;
+};
+
