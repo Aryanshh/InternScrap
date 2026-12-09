@@ -9,9 +9,35 @@ from backend.services.ingestion.remotive import detect_internship
 
 logger = logging.getLogger(__name__)
 
+COUNTRY_NAME_TO_ADZUNA_CODE = {
+    "india": "in",
+    "in": "in",
+    "united states": "us",
+    "usa": "us",
+    "us": "us",
+    "united kingdom": "gb",
+    "uk": "gb",
+    "gb": "gb",
+    "germany": "de",
+    "de": "de",
+    "canada": "ca",
+    "ca": "ca",
+    "australia": "au",
+    "au": "au",
+    "singapore": "sg",
+    "sg": "sg",
+}
+
+
 class AdzunaSource(BaseJobSource):
     source_name = "adzuna"
-    API_URL = "https://api.adzuna.com/v1/api/jobs/us/search/1"
+
+    def __init__(self, country_code: str = "us", what: str = "", where: str = ""):
+        clean_code = (country_code or "us").strip().lower()
+        self.country_code = COUNTRY_NAME_TO_ADZUNA_CODE.get(clean_code, "us")
+        self.what = what.strip()
+        self.where = where.strip()
+        self.API_URL = f"https://api.adzuna.com/v1/api/jobs/{self.country_code}/search/1"
 
     async def fetch_jobs(self, limit: int = 50) -> List[NormalizedJob]:
         jobs: List[NormalizedJob] = []
@@ -25,6 +51,10 @@ class AdzunaSource(BaseJobSource):
             "results_per_page": min(limit, 50),
             "content-type": "application/json"
         }
+        if self.what:
+            params["what"] = self.what
+        if self.where:
+            params["where"] = self.where
 
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
@@ -44,7 +74,8 @@ class AdzunaSource(BaseJobSource):
                         continue
 
                     loc_obj = item.get("location", {})
-                    loc_display = loc_obj.get("display_name", "USA") if isinstance(loc_obj, dict) else "USA"
+                    fallback_loc = self.where or self.country_code.upper()
+                    loc_display = loc_obj.get("display_name", fallback_loc) if isinstance(loc_obj, dict) else fallback_loc
 
                     cat_obj = item.get("category", {})
                     category = cat_obj.get("label", "General") if isinstance(cat_obj, dict) else "General"

@@ -124,6 +124,7 @@ def _migrate_table_columns(eng):
         ("user_profiles", "custom_answers", "JSON DEFAULT '{}'"),
         ("user_profiles", "skills_with_years", "JSON DEFAULT '[]'"),
         ("users", "email", "VARCHAR(150)"),
+        ("resumes", "user_id", "VARCHAR(64) DEFAULT 'Aryanshh'"),
         ("resumes", "file_data", "BYTEA" if eng.dialect.name == "postgresql" else "BLOB"),
         ("resumes", "content_type", "VARCHAR(120)"),
         ("nearby_startups", "entity_type", "VARCHAR(64) DEFAULT 'startup'"),

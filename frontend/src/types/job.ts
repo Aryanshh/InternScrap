@@ -25,6 +25,9 @@ export interface Job {
   created_at: string | null;
   updated_at: string | null;
   match?: JobMatch | null;
+  distance_km?: number | null;
+  relevance_score?: number | null;
+  location_match?: string | null;
 }
 
 export interface JobListResponse {
@@ -63,6 +66,11 @@ export interface ResumeData {
 
 export interface FilterState {
   search: string;
+  company: string;
+  near: string;
+  user_lat?: number;
+  user_lon?: number;
+  near_me_only?: boolean;
   remote_type: string;
   category: string;
   is_internship: boolean | null;

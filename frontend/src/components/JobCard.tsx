@@ -19,6 +19,7 @@ import {
   Bookmark,
   Send,
   Plus,
+  Mail,
 } from 'lucide-react';
 import { Job } from '../types/job';
 import { verifyJobLink } from '../api/client';
@@ -28,6 +29,8 @@ interface JobCardProps {
   onTailor?: (job: Job) => void;
   onTrack?: (job: Job) => void;
   onAutoApply?: (job: Job) => void;
+  onEmailApply?: (job: Job) => Promise<void> | void;
+  onFilterCompany?: (company: string) => void;
   isTracked?: boolean;
   isQueued?: boolean;
   onToggleQueue?: (job: Job) => void;
@@ -38,15 +41,32 @@ export const JobCard: React.FC<JobCardProps> = ({
   onTailor,
   onTrack,
   onAutoApply,
+  onEmailApply,
+  onFilterCompany,
   isTracked,
   isQueued,
   onToggleQueue,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
   const [linkStatus, setLinkStatus] = useState<boolean | null>(
     job.is_stale_link ? false : null
   );
+
+  const directEmail =
+    (job.apply_urls || []).find((u) => u && u.toLowerCase().startsWith('mailto:')) ||
+    '';
+
+  const handleOneClickEmail = async () => {
+    if (!onEmailApply) return;
+    try {
+      setEmailSending(true);
+      await onEmailApply(job);
+    } finally {
+      setEmailSending(false);
+    }
+  };
 
   const handleVerifyLink = async () => {
     try {
@@ -120,6 +140,32 @@ export const JobCard: React.FC<JobCardProps> = ({
           </div>
 
           <div className="flex-1 min-w-0">
+            {/* Prominent Company Name & Proximity Pill */}
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <button
+                type="button"
+                onClick={() => onFilterCompany && onFilterCompany(job.company)}
+                title={onFilterCompany ? `Filter listings by ${job.company}` : undefined}
+                className={`inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.14em] text-[#4338ca] ${
+                  onFilterCompany ? 'hover:underline cursor-pointer' : ''
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5 shrink-0 text-[#4338ca]" />
+                <span>{job.company || 'Company Not Listed'}</span>
+              </button>
+              {job.location_match && (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
+                    job.location_match.startsWith('Near You') || job.location_match === 'Local Match'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-sky-50 text-sky-800 border-sky-200'
+                  }`}
+                >
+                  {job.location_match}
+                </span>
+              )}
+            </div>
+
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
               <h3 className="font-serif text-lg sm:text-xl font-normal tracking-tight text-[#0f172a] group-hover:text-[#4338ca] transition-colors duration-300">
                 {job.title}
@@ -163,13 +209,16 @@ export const JobCard: React.FC<JobCardProps> = ({
 
             {/* Company and Location row */}
             <div className="flex flex-wrap items-center gap-y-1 gap-x-3.5 text-xs text-slate-600">
-              <div className="flex items-center font-medium text-slate-900">
+              <div className="flex items-center font-semibold text-slate-900">
                 <Building2 className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                <span>{job.company}</span>
+                <span>Company: {job.company || 'Not listed'}</span>
               </div>
               <div className="flex items-center text-slate-500">
                 <MapPin className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                <span>{job.location}</span>
+                <span>
+                  {job.location}
+                  {job.distance_km != null && job.distance_km <= 250 ? ` (${job.distance_km} km)` : ''}
+                </span>
               </div>
               {job.salary_range && (
                 <div className="flex items-center font-mono font-medium text-emerald-800 bg-emerald-50/80 border border-emerald-200/70 px-2 py-0.5 rounded-md text-xs">
@@ -337,6 +386,19 @@ export const JobCard: React.FC<JobCardProps> = ({
             >
               <FileText className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
               <span>Tailor Resume</span>
+            </button>
+          )}
+
+          {onEmailApply && directEmail && (
+            <button
+              type="button"
+              disabled={emailSending}
+              onClick={handleOneClickEmail}
+              className="interactive-button inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition-all cursor-pointer disabled:opacity-50"
+              title={`1-Click Email Resume directly to ${directEmail.replace(/^mailto:/i, '')}`}
+            >
+              <Mail className="w-3.5 h-3.5 mr-1.5" />
+              <span>{emailSending ? 'Sending...' : 'Email Resume'}</span>
             </button>
           )}
 

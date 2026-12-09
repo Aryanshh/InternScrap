@@ -98,12 +98,7 @@ s, r = call("GET", "/api/threads/config")
 th_cfg = r.get("scan_interval_minutes") if isinstance(r, dict) else r
 print(f"Get Threads Config: status={s}, scan_interval={th_cfg}m")
 
-print("\n--- 6. Testing Google Forms ---")
-s, r = call("GET", "/api/google-forms/jobs")
-gf_count = r.get("count") if isinstance(r, dict) else r
-print(f"Get Google Forms Jobs: status={s}, count={gf_count}")
-
-print("\n--- 7. Testing Auto-Apply Vault ---")
+print("\n--- 6. Testing Auto-Apply Vault ---")
 s, r = call("GET", "/api/auto-apply/vault?user_id=Aryanshh")
 vault_name = r.get("full_name") if isinstance(r, dict) else r
 print(f"Get Auto-Apply Vault: status={s}, full_name={vault_name}")

@@ -56,6 +56,9 @@ class JobOut(BaseModel):
     created_at: Optional[datetime]
     updated_at: Optional[datetime]
     match: Optional[JobMatchOut] = None
+    distance_km: Optional[float] = None
+    relevance_score: Optional[float] = None
+    location_match: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

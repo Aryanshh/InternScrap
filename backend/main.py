@@ -12,7 +12,6 @@ from backend.routes.scheduler import router as scheduler_router
 from backend.routes.profile import router as profile_router
 from backend.routes.auto_apply import router as auto_apply_router
 from backend.routes.daily_apply import router as daily_apply_router
-from backend.routes.google_forms import router as google_forms_router
 from backend.routes.threads_radar import router as threads_radar_router
 from backend.routes.hr_radar import router as hr_radar_router
 from backend.routes.nearby_map import router as nearby_map_router
@@ -87,7 +86,6 @@ app.include_router(scheduler_router)
 app.include_router(profile_router)
 app.include_router(auto_apply_router)
 app.include_router(daily_apply_router)
-app.include_router(google_forms_router)
 app.include_router(threads_radar_router)
 app.include_router(hr_radar_router)
 app.include_router(nearby_map_router)

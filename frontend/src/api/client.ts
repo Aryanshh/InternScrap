@@ -155,6 +155,47 @@ export const verifyJobLink = async (jobId: string): Promise<any> => {
   return res.data;
 };
 
+export interface DiscoverNearMeResponse {
+  success: boolean;
+  location: {
+    city: string;
+    country: string;
+    latitude: number;
+    longitude: number;
+    radius_km: number;
+  };
+  nearby_companies_found: number;
+  local_jobs_saved: number;
+  remote_ingest: Record<string, any>;
+}
+
+export const discoverNearMeJobs = async (payload: {
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  radius_km?: number;
+  run_remote_ingest?: boolean;
+}): Promise<DiscoverNearMeResponse> => {
+  const res = await api.post<DiscoverNearMeResponse>('/jobs/discover-near-me', payload);
+  return res.data;
+};
+
+export interface JobEmailApplyResponse {
+  success: boolean;
+  delivery_method: string;
+  status: string;
+  message: string;
+  gmail_draft_url?: string;
+  mailto_url?: string;
+  recipient_email: string;
+  resume_filename: string;
+}
+
+export const emailApplyFromListing = async (jobId: string): Promise<JobEmailApplyResponse> => {
+  const res = await api.post<JobEmailApplyResponse>(`/jobs/${jobId}/email-apply`, {});
+  return res.data;
+};
+
 export const getActiveResume = async (): Promise<ResumeData | null> => {
   const res = await api.get<ResumeData | null>('/resumes/active');
   return res.data;
@@ -576,69 +617,6 @@ export const updateThreadsConfig = async (payload: {
 
 export const triggerTestThreadsAlert = async (): Promise<{ success: boolean; delivery: any }> => {
   const res = await api.post<{ success: boolean; delivery: any }>('/threads/test-alert');
-  return res.data;
-};
-
-// GOOGLE FORMS SCRAPER & AUTO-REGISTRANT
-// =====================================================================
-
-export interface GoogleFormRegistrationResult {
-  run_id: string;
-  url: string;
-  form_title: string;
-  platform: string;
-  status: string;
-  mode: string;
-  fields_filled: string[];
-  fields_count: number;
-  screenshot?: string;
-  timestamp: string;
-  logs: string[];
-}
-
-export const getGoogleFormJobs = async (): Promise<{ count: number; jobs: Job[] }> => {
-  const res = await api.get<{ count: number; jobs: Job[] }>('/google-forms/jobs');
-  return res.data;
-};
-
-export const scrapeGoogleForms = async (): Promise<{ success: boolean; newly_added: number; total_scraped: number }> => {
-  const res = await api.post<{ success: boolean; newly_added: number; total_scraped: number }>('/google-forms/scrape');
-  return res.data;
-};
-
-export const parseGoogleFormUrl = async (url: string): Promise<{ success: boolean; action: string; job: Job }> => {
-  const res = await api.post<{ success: boolean; action: string; job: Job }>('/google-forms/parse-url', { url });
-  return res.data;
-};
-
-export const registerOnGoogleForm = async (payload: {
-  url: string;
-  mode?: 'review' | 'submit';
-  user_id?: string;
-  custom_answers?: Record<string, string>;
-}): Promise<{ success: boolean; result: GoogleFormRegistrationResult }> => {
-  const uid = payload.user_id || getActiveUserId();
-  const res = await api.post<{ success: boolean; result: GoogleFormRegistrationResult }>('/google-forms/register', {
-    ...payload,
-    user_id: uid,
-  });
-  return res.data;
-};
-
-export const registerBatchGoogleForms = async (payload: {
-  urls: string[];
-  mode?: 'review' | 'submit';
-  user_id?: string;
-  custom_answers?: Record<string, string>;
-}): Promise<{ success: boolean; total_requested: number; total_processed: number; results: GoogleFormRegistrationResult[] }> => {
-  const uid = payload.user_id || getActiveUserId();
-  const res = await api.post<{ success: boolean; total_requested: number; total_processed: number; results: GoogleFormRegistrationResult[] }>(
-    '/google-forms/register-batch',
-    {
-      ...payload,
-      user_id: uid,
-    }
-  );
   return res.data;
 };
 

@@ -33,7 +33,6 @@ interface HomePageProps {
   onOpenAutoApplier?: () => void;
   onNavigateToDaily21?: () => void;
   onNavigateToThreads?: () => void;
-  onNavigateToGoogleForms?: () => void;
   onNavigateToHRRadar?: () => void;
   queuedCount?: number;
 }
@@ -54,14 +53,6 @@ const CAPABILITIES_ACCORDION = [
     details:
       'Ranks active remote engineering and AI roles against your verified Candidate Vault and attaches your authentic 1-page IIM PDF resume with screenshot verification.',
     tags: ['[1-Click Batch]', '[Review Mode Safe]', '[IIM 1-Page PDF]'],
-  },
-  {
-    id: 'gforms',
-    title: 'Google Forms Multi-Page Registrant',
-    subtitle: 'Automated DOM parsing across short inputs, textareas, radios, and multi-section forms.',
-    details:
-      'Parses shared startup hiring links from community feeds or direct pasted URLs, navigates Next sections automatically, and stores full-page visual proof prior to submission.',
-    tags: ['[Playwright DOM]', '[Multi-Page Traversal]', '[Proof Screenshots]'],
   },
   {
     id: 'vault',
@@ -90,7 +81,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenAutoApplier,
   onNavigateToDaily21,
   onNavigateToThreads,
-  onNavigateToGoogleForms,
   onNavigateToHRRadar,
   queuedCount = 0,
 }) => {
@@ -151,7 +141,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <p className="mt-7 text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
             {currentProfile?.headline ||
-              'Matches remote engineering roles, Threads hiring posts, and Google Forms, then pre-fills applications from your saved profile and 1-page IIM resume with zero fabrication.'}
+              'Matches remote engineering roles and Threads hiring posts, then pre-fills applications from your saved profile and 1-page IIM resume with zero fabrication.'}
           </p>
 
           {/* Compact Candidate Status Strip */}
@@ -275,7 +265,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Core <em className="italic font-normal">Features</em>
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed max-w-md">
-              Searches hiring channels, reads multi-page form fields, and drafts tailored resumes from your saved history.
+              Searches hiring channels, scores live matches, and drafts tailored resumes from your saved history.
             </p>
             {onOpenAutoApplier && (
               <button

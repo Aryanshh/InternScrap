@@ -11,6 +11,9 @@ from backend.services.ingestion.remoteok import RemoteOKSource
 from backend.services.ingestion.themuse import TheMuseSource
 from backend.services.ingestion.adzuna import AdzunaSource
 from backend.services.ingestion.remote_talent import RemoteTalentSource
+from backend.services.ingestion.himalayas import HimalayasSource
+from backend.services.ingestion.jobicy import JobicySource
+from backend.services.ingestion.weworkremotely import WeWorkRemotelySource
 from backend.services.dedup import (
     generate_fingerprint,
     compute_similarity,
@@ -21,12 +24,15 @@ from backend.services.dedup import (
 logger = logging.getLogger(__name__)
 
 SOURCES = [
+    HimalayasSource(),
+    JobicySource(),
+    WeWorkRemotelySource(),
     RemotiveSource(),
-    ArbeitnowSource(),
     RemoteOKSource(),
+    RemoteTalentSource(),
     TheMuseSource(),
     AdzunaSource(),
-    RemoteTalentSource(),
+    ArbeitnowSource(),
 ]
 
 class IngestionAggregator:

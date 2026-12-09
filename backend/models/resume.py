@@ -13,6 +13,7 @@ class Resume(Base):
     __tablename__ = "resumes"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(64), default="Aryanshh", index=True)
     filename = Column(String(255), nullable=False)
     raw_text = Column(Text, nullable=False)
     parsed_json = Column(JSON, default=dict) # skills, experience, projects, education, tools
@@ -24,6 +25,7 @@ class Resume(Base):
     def to_dict(self):
         return {
             "id": self.id,
+            "user_id": self.user_id,
             "filename": self.filename,
             "raw_text": self.raw_text,
             "parsed_json": self.parsed_json or {},

@@ -7,7 +7,9 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 
 from backend.database import SessionLocal
+from backend.config import settings
 from backend.models.job import Job
+from backend.models.profile import UserProfile
 from backend.models.resume import Resume
 from backend.models.match import Match
 from backend.services.ingestion.aggregator import IngestionAggregator
@@ -52,9 +54,9 @@ async def execute_sync_and_digest(min_score: float = 60.0, skip_ingest: bool = F
         if not skip_ingest:
             aggregator = IngestionAggregator(db)
             ingest_res = await aggregator.run(limit_per_source=20)
-            stats["new_jobs_ingested"] = ingest_res.get("created", 0)
+            stats["new_jobs_ingested"] = ingest_res.get("new_jobs_added", ingest_res.get("created", 0))
 
-        # 2. Check for active resume
+        # 2. Check for active resume and candidate profile
         active_resume = db.query(Resume).filter(Resume.is_active == True).order_by(Resume.created_at.desc()).first()
         if not active_resume:
             logger.info("Scheduler: No active resume found. Ingestion complete, skipping digest.")
@@ -62,23 +64,44 @@ async def execute_sync_and_digest(min_score: float = 60.0, skip_ingest: bool = F
             scheduler_state["last_run_stats"] = stats
             return stats
 
+        profile = None
+        if getattr(active_resume, "user_id", None):
+            profile = db.query(UserProfile).filter(UserProfile.id == active_resume.user_id).first()
+        if not profile:
+            profile = db.query(UserProfile).filter(UserProfile.id == "Aryanshh").first()
+
         resume_dict = active_resume.to_dict()
-        candidate_name = "Candidate"
-        if active_resume.raw_text:
+        candidate_name = (profile.full_name if profile and profile.full_name else "Candidate").strip()
+        if candidate_name == "Candidate" and active_resume.raw_text:
             first_line = active_resume.raw_text.splitlines()[0].strip()
             if first_line and len(first_line) < 40:
                 candidate_name = first_line
+        candidate_headline = (
+            profile.headline
+            if profile and profile.headline
+            else "Software Engineer & Machine Learning Enthusiast"
+        )
+        recipient_email = (
+            (profile.email if profile and profile.email else "")
+            or settings.SMTP_USER
+            or "candidate@example.com"
+        ).strip()
 
-        # 3. Find jobs without matches or high matches
-        all_jobs = db.query(Job).filter(Job.is_active == True).all()
+        # 3. Preload cached matches (avoid N+1 queries) and score active jobs
+        all_jobs = (
+            db.query(Job)
+            .filter(Job.is_active == True, Job.primary_source != "Google Forms")
+            .all()
+        )
+        matches_by_job = {
+            m.job_id: m
+            for m in db.query(Match).filter(Match.resume_id == active_resume.id).all()
+        }
         high_match_jobs = []
         new_matches_to_add = []
 
         for j in all_jobs:
-            m_rec = db.query(Match).filter(
-                Match.job_id == j.id,
-                Match.resume_id == active_resume.id
-            ).first()
+            m_rec = matches_by_job.get(j.id)
 
             if not m_rec:
                 eval_res = evaluate_job_match(j.description, resume_dict)
@@ -91,6 +114,7 @@ async def execute_sync_and_digest(min_score: float = 60.0, skip_ingest: bool = F
                     gap_list=eval_res["gap_list"]
                 )
                 new_matches_to_add.append(m_rec)
+                matches_by_job[j.id] = m_rec
 
             if m_rec.blended_score >= min_score:
                 j_dict = j.to_dict()
@@ -109,14 +133,14 @@ async def execute_sync_and_digest(min_score: float = 60.0, skip_ingest: bool = F
         if high_match_jobs:
             html = render_digest_html(
                 candidate_name=candidate_name,
-                candidate_headline="Software Engineer & Machine Learning Enthusiast",
+                candidate_headline=candidate_headline,
                 high_match_jobs=high_match_jobs[:8]
             )
             save_digest_record(html, len(high_match_jobs))
             send_email_digest(
                 subject=f"InternScrap Alert: {len(high_match_jobs)} High-Match Listings Found!",
                 html_content=html,
-                recipient="candidate@example.com"
+                recipient=recipient_email,
             )
             stats["digest_sent"] = True
             logger.info(f"Scheduler: Successfully compiled and sent digest with {len(high_match_jobs)} high-match jobs.")

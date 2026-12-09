@@ -29,9 +29,17 @@ class ArbeitnowSource(BaseJobSource):
                     if not title or not company:
                         continue
 
-                    is_remote = bool(item.get("remote", False))
-                    remote_type = "remote" if is_remote else "on-site"
-                    location = item.get("location", "Remote" if is_remote else "Unknown")
+                    location = (item.get("location") or "").strip()
+                    lower_loc = location.lower()
+                    lower_title = title.lower()
+                    is_remote = bool(item.get("remote", False)) or any(
+                        tok in lower_loc or tok in lower_title
+                        for tok in ("remote", "homeoffice", "home office", "anywhere", "work from home")
+                    )
+                    is_hybrid = (not is_remote) and ("hybrid" in lower_loc or "hybrid" in lower_title)
+                    remote_type = "remote" if is_remote else ("hybrid" if is_hybrid else "on-site")
+                    if not location:
+                        location = "Remote" if is_remote else "Unknown"
                     tags = item.get("tags", [])
                     category = tags[0] if tags else "General"
                     apply_url = item.get("url", "")

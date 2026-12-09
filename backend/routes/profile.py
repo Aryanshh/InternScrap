@@ -262,7 +262,17 @@ def get_profile(
     """Retrieve candidate profile with active resume status."""
     target_id = resolve_target_user_id(user_id, x_user_id, authorization)
     profile = get_or_create_profile(db, target_id)
-    active_resume = db.query(Resume).filter(Resume.is_active == True).first()
+    active_resume = (
+        db.query(Resume)
+        .filter(Resume.is_active == True, Resume.user_id == target_id)
+        .order_by(Resume.created_at.desc())
+        .first()
+    ) or (
+        db.query(Resume)
+        .filter(Resume.is_active == True)
+        .order_by(Resume.created_at.desc())
+        .first()
+    )
 
     return {
         "id": profile.id,

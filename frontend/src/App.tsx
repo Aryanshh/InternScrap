@@ -1,21 +1,33 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { Header } from './components/Header';
 import { FilterBar } from './components/FilterBar';
 import { JobCard } from './components/JobCard';
 import { ManualJobModal } from './components/ManualJobModal';
 import { ResumeUploadModal } from './components/ResumeUploadModal';
 import { TailorResumeModal } from './components/TailorResumeModal';
-import { ApplicationTracker } from './components/ApplicationTracker';
 import { EmailDigestModal } from './components/EmailDigestModal';
-import { CandidateProfile } from './components/CandidateProfile';
 import { HomePage } from './components/HomePage';
 import { LoginPage } from './components/LoginPage';
 import { AutoApplierModal } from './components/AutoApplierModal';
-import { Daily21View } from './components/Daily21View';
-import { GoogleFormsScraperView } from './components/GoogleFormsScraperView';
-import { ThreadsRadarView } from './components/ThreadsRadarView';
-import { HRRadarView } from './components/HRRadarView';
-import { StartupMapView } from './components/StartupMapView';
+
+const ApplicationTracker = lazy(() =>
+  import('./components/ApplicationTracker').then((m) => ({ default: m.ApplicationTracker }))
+);
+const CandidateProfile = lazy(() =>
+  import('./components/CandidateProfile').then((m) => ({ default: m.CandidateProfile }))
+);
+const Daily21View = lazy(() =>
+  import('./components/Daily21View').then((m) => ({ default: m.Daily21View }))
+);
+const ThreadsRadarView = lazy(() =>
+  import('./components/ThreadsRadarView').then((m) => ({ default: m.ThreadsRadarView }))
+);
+const HRRadarView = lazy(() =>
+  import('./components/HRRadarView').then((m) => ({ default: m.HRRadarView }))
+);
+const StartupMapView = lazy(() =>
+  import('./components/StartupMapView').then((m) => ({ default: m.StartupMapView }))
+);
 import {
   getJobs,
   getStats,
@@ -31,6 +43,9 @@ import {
   clearAuth,
   getHROutreachLogs,
   HROutreachLogItem,
+  detectUserLocation,
+  discoverNearMeJobs,
+  emailApplyFromListing,
 } from './api/client';
 import {
   Job,
@@ -46,12 +61,15 @@ import { Loader2, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Layers, Globe,
 
 const initialFilters: FilterState = {
   search: '',
+  company: '',
+  near: '',
+  near_me_only: false,
   remote_type: 'all',
   category: 'all',
   is_internship: null,
   source: 'all',
   min_match_score: undefined,
-  sort_by: 'posted_date_desc',
+  sort_by: 'relevance_desc',
   page: 1,
 };
 
@@ -71,11 +89,13 @@ export const App: React.FC = () => {
   const [categories, setCategories] = useState<string[]>([]);
   const [activeResume, setActiveResume] = useState<ResumeData | null>(null);
   const [filters, setFilters] = useState<FilterState>(initialFilters);
+  const [debouncedFilters, setDebouncedFilters] = useState<FilterState>(initialFilters);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isDiscoveringNearMe, setIsDiscoveringNearMe] = useState(false);
 
   // Modals & Navigation
-  const [activeView, setActiveView] = useState<'home' | 'daily21' | 'threads' | 'hr_radar' | 'startup_map' | 'google_forms' | 'listings' | 'tracker' | 'profile'>('home');
+  const [activeView, setActiveView] = useState<'home' | 'daily21' | 'threads' | 'hr_radar' | 'startup_map' | 'listings' | 'tracker' | 'profile'>('home');
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const [isDigestModalOpen, setIsDigestModalOpen] = useState(false);
@@ -186,19 +206,31 @@ export const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedFilters(filters);
+    }, 260);
+    return () => clearTimeout(timer);
+  }, [filters]);
+
   const loadJobs = useCallback(async () => {
     try {
       setIsLoading(true);
       const res = await getJobs({
-        page: filters.page,
+        page: debouncedFilters.page,
         page_size: 15,
-        search: filters.search || undefined,
-        remote_type: filters.remote_type !== 'all' ? filters.remote_type : undefined,
-        category: filters.category !== 'all' ? filters.category : undefined,
-        is_internship: filters.is_internship !== null ? filters.is_internship : undefined,
-        source: filters.source !== 'all' ? filters.source : undefined,
-        min_match_score: filters.min_match_score,
-        sort_by: filters.sort_by,
+        search: debouncedFilters.search || undefined,
+        company: debouncedFilters.company || undefined,
+        near: debouncedFilters.near || undefined,
+        user_lat: debouncedFilters.user_lat,
+        user_lon: debouncedFilters.user_lon,
+        near_me_only: debouncedFilters.near_me_only ? true : undefined,
+        remote_type: debouncedFilters.remote_type !== 'all' ? debouncedFilters.remote_type : undefined,
+        category: debouncedFilters.category !== 'all' ? debouncedFilters.category : undefined,
+        is_internship: debouncedFilters.is_internship !== null ? debouncedFilters.is_internship : undefined,
+        source: debouncedFilters.source !== 'all' ? debouncedFilters.source : undefined,
+        min_match_score: debouncedFilters.min_match_score,
+        sort_by: debouncedFilters.sort_by,
       });
       setJobs(res.items);
       setTotalJobs(res.total);
@@ -208,7 +240,7 @@ export const App: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [filters]);
+  }, [debouncedFilters]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -218,11 +250,97 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated && activeView === 'listings') {
+      if (!filters.near && filters.user_lat === undefined) {
+        detectUserLocation()
+          .then((loc) => {
+            if (loc?.success && loc.label) {
+              setFilters((prev) =>
+                prev.near || prev.user_lat !== undefined
+                  ? prev
+                  : {
+                      ...prev,
+                      near: loc.label,
+                      user_lat: loc.latitude,
+                      user_lon: loc.longitude,
+                    }
+              );
+            }
+          })
+          .catch(() => {});
+      }
       loadJobs();
     } else if (isAuthenticated && activeView === 'home') {
       loadInitialData();
     }
-  }, [isAuthenticated, activeView, loadJobs, loadInitialData]);
+  }, [isAuthenticated, activeView, loadJobs, loadInitialData, filters.near, filters.user_lat]);
+
+  const handleDiscoverNearMe = async (useGps: boolean) => {
+    setIsDiscoveringNearMe(true);
+    try {
+      let lat = filters.user_lat;
+      let lon = filters.user_lon;
+      let city = filters.near?.trim() || undefined;
+
+      if (useGps && typeof navigator !== 'undefined' && navigator.geolocation) {
+        try {
+          const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: true,
+              timeout: 8000,
+            })
+          );
+          lat = pos.coords.latitude;
+          lon = pos.coords.longitude;
+          city = undefined;
+        } catch {
+          showToast('GPS permission denied or unavailable; falling back to city / IP detection.');
+        }
+      }
+
+      const res = await discoverNearMeJobs({
+        latitude: useGps ? lat : undefined,
+        longitude: useGps ? lon : undefined,
+        city,
+        radius_km: 50,
+        run_remote_ingest: true,
+      });
+
+      const resolvedCity = res.location?.city || filters.near || '';
+      setFilters((prev) => ({
+        ...prev,
+        near: resolvedCity,
+        user_lat: res.location?.latitude ?? prev.user_lat,
+        user_lon: res.location?.longitude ?? prev.user_lon,
+        sort_by: 'relevance_desc',
+        page: 1,
+      }));
+      await loadInitialData();
+      showToast(
+        `Discovered ${res.local_jobs_saved} local openings near ${resolvedCity || 'you'} and refreshed remote feeds!`
+      );
+    } catch (err) {
+      console.error('Discover near me failed', err);
+      showToast('Failed to discover local & remote listings.');
+    } finally {
+      setIsDiscoveringNearMe(false);
+    }
+  };
+
+  const handleEmailApplyFromJob = async (job: Job) => {
+    try {
+      const res = await emailApplyFromListing(job.id);
+      if (res.delivery_method === 'gmail_draft' && res.gmail_draft_url) {
+        window.open(res.gmail_draft_url, '_blank', 'noopener,noreferrer');
+      }
+      showToast(res.message || `Email prepared for ${job.company}.`);
+      const outreachRes = await getHROutreachLogs().catch(() => null);
+      if (outreachRes?.logs) {
+        setHrOutreachLogs(outreachRes.logs);
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.detail || `Failed to send email to ${job.company}.`);
+    }
+  };
 
   const handleSync = async () => {
     try {
@@ -314,63 +432,68 @@ export const App: React.FC = () => {
             onOpenAutoApplier={() => handleOpenAutoApplier()}
             onNavigateToDaily21={() => setActiveView('daily21')}
             onNavigateToThreads={() => setActiveView('threads')}
-            onNavigateToGoogleForms={() => setActiveView('google_forms')}
             onNavigateToHRRadar={() => setActiveView('hr_radar')}
             queuedCount={queuedJobs.size}
           />
         ) : activeView === 'daily21' ? (
-          <Daily21View
-            activeUserId={activeUserId}
-            onNavigateToTracker={() => setActiveView('tracker')}
-            onOpenAutoApplierModal={(url) => handleOpenAutoApplier(url)}
-            showToast={showToast}
-          />
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-500 text-sm">Loading view...</div>}>
+            <Daily21View
+              activeUserId={activeUserId}
+              onNavigateToTracker={() => setActiveView('tracker')}
+              onOpenAutoApplierModal={(url) => handleOpenAutoApplier(url)}
+              showToast={showToast}
+            />
+          </Suspense>
         ) : activeView === 'hr_radar' ? (
-          <HRRadarView
-            onOpenResumeModal={() => setIsResumeModalOpen(true)}
-            showToast={showToast}
-          />
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-500 text-sm">Loading view...</div>}>
+            <HRRadarView
+              onOpenResumeModal={() => setIsResumeModalOpen(true)}
+              showToast={showToast}
+            />
+          </Suspense>
         ) : activeView === 'startup_map' ? (
-          <StartupMapView
-            onOpenResumeModal={() => setIsResumeModalOpen(true)}
-            onNavigateToHRRadar={() => setActiveView('hr_radar')}
-            showToast={showToast}
-          />
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-500 text-sm">Loading view...</div>}>
+            <StartupMapView
+              onOpenResumeModal={() => setIsResumeModalOpen(true)}
+              onNavigateToHRRadar={() => setActiveView('hr_radar')}
+              showToast={showToast}
+            />
+          </Suspense>
         ) : activeView === 'threads' ? (
-          <ThreadsRadarView
-            trackedJobIds={trackedJobIds}
-            onTrackJob={handleTrackJob}
-            onOpenAutoApplierModal={(url) => handleOpenAutoApplier(url)}
-            showToast={showToast}
-          />
-        ) : activeView === 'google_forms' ? (
-          <GoogleFormsScraperView
-            activeUserId={activeUserId}
-            onNavigateToTracker={() => setActiveView('tracker')}
-            showToast={showToast}
-          />
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-500 text-sm">Loading view...</div>}>
+            <ThreadsRadarView
+              trackedJobIds={trackedJobIds}
+              onTrackJob={handleTrackJob}
+              onOpenAutoApplierModal={(url) => handleOpenAutoApplier(url)}
+              showToast={showToast}
+            />
+          </Suspense>
         ) : activeView === 'profile' ? (
-          <CandidateProfile
-            activeUserId={activeUserId}
-            loginProfiles={loginProfiles}
-            onBackToHome={() => {
-              loadProfileData(activeUserId);
-              setActiveView('home');
-            }}
-            onNavigateToListingsWithSource={(src) => {
-              setFilters((prev) => ({ ...prev, source: src.toLowerCase(), page: 1 }));
-              setActiveView('listings');
-              loadJobs();
-            }}
-          />
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-500 text-sm">Loading view...</div>}>
+            <CandidateProfile
+              activeUserId={activeUserId}
+              loginProfiles={loginProfiles}
+              onBackToHome={() => {
+                loadProfileData(activeUserId);
+                setActiveView('home');
+              }}
+              onNavigateToListingsWithSource={(src) => {
+                setFilters((prev) => ({ ...prev, source: src.toLowerCase(), page: 1 }));
+                setActiveView('listings');
+                loadJobs();
+              }}
+            />
+          </Suspense>
         ) : activeView === 'tracker' ? (
-          <ApplicationTracker
-            onTailorJob={(selectedJob) => setTailoringJob(selectedJob)}
-            onBackToHome={() => {
-              loadInitialData();
-              setActiveView('home');
-            }}
-          />
+          <Suspense fallback={<div className="flex items-center justify-center py-24 text-slate-500 text-sm">Loading view...</div>}>
+            <ApplicationTracker
+              onTailorJob={(selectedJob) => setTailoringJob(selectedJob)}
+              onBackToHome={() => {
+                loadInitialData();
+                setActiveView('home');
+              }}
+            />
+          </Suspense>
         ) : (
           /* Explore Listings View */
           <>
@@ -380,17 +503,17 @@ export const App: React.FC = () => {
               <div className="relative z-10 max-w-3xl">
                 <div className="flex items-center gap-2 mb-3 flex-wrap">
                   <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.28em] font-medium bg-white/10 text-[#c7d2fe] border border-white/15">
-                    Remote Job Feed
+                    Remote &amp; Local Feed
                   </span>
                   <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-slate-400">
-                    Wellfound • Outlier • Mercor • Alignerr • Mindrift • Remotive
+                    Himalayas • Jobicy • WeWorkRemotely • Remotive • Nearby Startups • Outlier • Mercor
                   </span>
                 </div>
                 <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-tight leading-[1.05] text-[#f6f8fe]">
-                  Explore <span className="italic text-[#7dd3fc]">Verified</span> Remote Listings
+                  Explore <span className="italic text-[#7dd3fc]">Verified</span> Remote &amp; Local Listings
                 </h1>
                 <p className="mt-3 text-slate-300 text-sm leading-relaxed max-w-2xl">
-                  Remote roles with posted pay ($30–$120/hr) across AI and software platforms. Filter by work mode, check if apply links are live, and queue roles for 1-click apply.
+                  Company-labeled roles ranked by smart keyword relevance, remote accessibility, and live proximity near you. Filter by company name, city, or GPS, and queue roles for 1-click apply.
                 </p>
 
                 {/* Live Stats Cards */}
@@ -435,7 +558,9 @@ export const App: React.FC = () => {
               categories={categories}
               sources={availableSources}
               hasActiveResume={Boolean(activeResume)}
+              isDiscoveringNearMe={isDiscoveringNearMe}
               onFilterChange={handleFilterChange}
+              onDiscoverNearMe={handleDiscoverNearMe}
               onReset={handleResetFilters}
             />
 
@@ -485,6 +610,8 @@ export const App: React.FC = () => {
                     onAutoApply={(selectedJob) =>
                       handleOpenAutoApplier(selectedJob.apply_urls?.[0] || '')
                     }
+                    onEmailApply={handleEmailApplyFromJob}
+                    onFilterCompany={(comp) => handleFilterChange({ company: comp, page: 1 })}
                     isTracked={trackedJobIds.has(job.id)}
                     isQueued={queuedJobs.has(job.id)}
                     onToggleQueue={handleToggleQueue}
@@ -537,7 +664,7 @@ export const App: React.FC = () => {
               InternScrap Engine
             </p>
             <p className="font-serif text-3xl sm:text-5xl font-normal tracking-tight leading-[1.08] text-[#f6f8fe]">
-              Scans remote boards, Threads posts, and live recruitment forms using only the{' '}
+              Scans remote boards, Threads posts, and ATS portals using only the{' '}
               <span className="italic text-[#7dd3fc]">verified</span> details in your profile.
             </p>
           </div>
@@ -564,15 +691,6 @@ export const App: React.FC = () => {
                     className="oi-link-underline hover:text-white transition-colors duration-300 cursor-pointer"
                   >
                     Threads Opportunity Radar
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('google_forms')}
-                    className="oi-link-underline hover:text-white transition-colors duration-300 cursor-pointer"
-                  >
-                    Google Forms Extractor
                   </button>
                 </li>
               </ul>

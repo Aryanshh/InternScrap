@@ -421,6 +421,28 @@ def classify_threads_post(text: str, author: str = "") -> Dict[str, Any]:
     }
 
 
+def _extract_company_from_post(text: str, username: str) -> str:
+    """Extracts an explicit company name from hiring copy before falling back to author handle."""
+    clean = " ".join((text or "").split()).strip()
+    patterns = (
+        r"^([A-Z][A-Za-z0-9&.\- ]{1,40}?)(?:\s*\([^)]{2,25}\))?\s+(?:is|are|we'?re|currently)\s+hiring\b",
+        r"^([A-Z][A-Za-z0-9&.\- ]{1,40}?)\s+[-–|:]\s+(?:hiring|looking\s+for|seeking)\b",
+        r"\b(?:join|at)\s+([A-Z][A-Za-z0-9&.\-]{2,32}(?:\s+[A-Z][A-Za-z0-9&.\-]{2,20})?)\b",
+    )
+    bad_starts = {
+        "we", "i", "hiring", "looking", "seeking", "remote", "urgent", "hi", "hey",
+        "our", "the", "a", "an", "anyone", "someone", "startup", "company", "team",
+    }
+    for pat in patterns:
+        match = re.search(pat, clean)
+        if match:
+            cand = re.sub(r"\s*\([^)]*\)$", "", match.group(1)).strip(" ,:-–|")
+            if cand and cand.split()[0].lower() not in bad_starts and 2 <= len(cand) <= 45:
+                return cand
+    handle = username.lstrip("@").strip() or "threads_creator"
+    return f"@{handle} (Threads)"
+
+
 def _build_normalized_job(
     *,
     post_id: str,
@@ -434,8 +456,7 @@ def _build_normalized_job(
     """Converts a classified Threads post into a NormalizedJob for persistence."""
     vertical = classification["primary_vertical"]
     category = VERTICAL_LABELS.get(vertical, "Threads - Opportunity")
-    handle = username.lstrip("@").strip() or "threads_creator"
-    company_label = f"@{handle} (Threads)"
+    company_label = _extract_company_from_post(text, username)
 
     apply_urls = _extract_links_and_emails(text, permalink=permalink)
     posted_dt = datetime.now(timezone.utc)
